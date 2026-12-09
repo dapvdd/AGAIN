@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { searchLogs } from "@/lib/logs";
@@ -31,12 +32,12 @@ export default async function SearchPage(props: PageProps<"/app/search">) {
   const results = query === null ? null : await searchLogs(query);
 
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-6 py-12 sm:px-8">
+    <main className="anim-page mx-auto flex w-full max-w-5xl flex-1 flex-col px-6 py-12 sm:px-8">
       <header className="pb-8">
         <p className="text-xs uppercase tracking-[0.25em] text-zinc-500 dark:text-zinc-400">
           Search
         </p>
-        <h1 className="mt-4 text-3xl font-medium tracking-tight text-zinc-900 dark:text-zinc-50">
+        <h1 className="mt-4 text-4xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
           Find it again.
         </h1>
         <p className="mt-3 max-w-md text-sm leading-6 text-zinc-600 dark:text-zinc-400">
@@ -67,7 +68,7 @@ export default async function SearchPage(props: PageProps<"/app/search">) {
         />
         <button
           type="submit"
-          className="shrink-0 rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-zinc-50 transition-colors hover:bg-zinc-800 focus-visible:ring-2 focus-visible:ring-zinc-400 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200 dark:focus-visible:ring-zinc-500 dark:focus-visible:ring-offset-zinc-950"
+          className="btn-lift shrink-0 rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-zinc-50 transition-colors hover:bg-zinc-800 focus-visible:ring-2 focus-visible:ring-zinc-400 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200 dark:focus-visible:ring-zinc-500 dark:focus-visible:ring-offset-zinc-950"
         >
           Search
         </button>
@@ -107,7 +108,7 @@ export default async function SearchPage(props: PageProps<"/app/search">) {
             </div>
 
             <ul className="mt-4 flex flex-col">
-              {results.logs.map((log) => {
+              {results.logs.map((log, index) => {
                 const labels = [
                   log.pillar,
                   ...log.categories.map((category) => category.name),
@@ -116,13 +117,14 @@ export default async function SearchPage(props: PageProps<"/app/search">) {
                 return (
                   <li
                     key={log.id}
-                    className="border-b border-zinc-200 last:border-b-0 dark:border-zinc-800"
+                    className="anim-row border-b border-zinc-200 last:border-b-0 dark:border-zinc-800"
+                    style={{ "--i": index } as CSSProperties}
                   >
                     <Link
                       href={`/app/logs/${log.id}`}
                       className="group flex flex-col gap-2 py-6 sm:flex-row sm:gap-6"
                     >
-                      <p className="text-xs uppercase tracking-widest text-zinc-500 sm:w-40 sm:shrink-0 dark:text-zinc-400">
+                      <p className="font-mono text-xs uppercase tracking-widest text-zinc-500 sm:w-40 sm:shrink-0 dark:text-zinc-400">
                         {formatLoggedOn(log.logged_on)}
                       </p>
                       <div className="min-w-0">

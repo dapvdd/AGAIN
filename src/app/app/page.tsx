@@ -1,4 +1,6 @@
+import type { CSSProperties } from "react";
 import Link from "next/link";
+import { MasterNote } from "@/components/master-note";
 import { requireUser } from "@/lib/auth";
 import { getPillars, getRecentLogs, RECENT_LOGS_LIMIT } from "@/lib/logs";
 import { firstLine, formatLoggedOn, singleParam } from "@/lib/format";
@@ -44,10 +46,10 @@ export default async function AppPage(props: PageProps<"/app">) {
     : null;
 
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-6 py-12 sm:px-8">
+    <main className="anim-page mx-auto flex w-full max-w-5xl flex-1 flex-col px-6 py-12 sm:px-8">
       <header className="flex flex-wrap items-center justify-between gap-4 pb-8">
         <div>
-          <h1 className="text-3xl font-medium tracking-tight text-zinc-900 dark:text-zinc-50">
+          <h1 className="text-4xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
             Logs
           </h1>
           <p className="mt-3 max-w-md text-sm leading-6 text-zinc-600 dark:text-zinc-400">
@@ -57,11 +59,13 @@ export default async function AppPage(props: PageProps<"/app">) {
         </div>
         <Link
           href="/app/logs/new"
-          className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-zinc-50 transition-colors hover:bg-zinc-800 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200"
+          className="btn-lift rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-zinc-50 transition-colors hover:bg-zinc-800 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200"
         >
           Add log
         </Link>
       </header>
+
+      <MasterNote />
 
       <nav
         aria-label="Filter by pillar"
@@ -103,14 +107,14 @@ export default async function AppPage(props: PageProps<"/app">) {
           </p>
           <Link
             href="/app/logs/new"
-            className="mt-6 inline-block rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-zinc-50 transition-colors hover:bg-zinc-800 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200"
+            className="btn-lift mt-6 inline-block rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-zinc-50 transition-colors hover:bg-zinc-800 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200"
           >
             Write the first log
           </Link>
         </section>
       ) : (
         <ul className="flex flex-col border-t border-zinc-200 dark:border-zinc-800">
-          {logs.map((log) => {
+          {logs.map((log, index) => {
             const labels = [
               log.pillar,
               ...log.categories.map((category) => category.name),
@@ -119,13 +123,14 @@ export default async function AppPage(props: PageProps<"/app">) {
             return (
               <li
                 key={log.id}
-                className="border-b border-zinc-200 dark:border-zinc-800"
+                className="anim-row border-b border-zinc-200 dark:border-zinc-800"
+                style={{ "--i": index } as CSSProperties}
               >
                 <Link
                   href={`/app/logs/${log.id}`}
                   className="group flex flex-col gap-2 py-6 sm:flex-row sm:gap-6"
                 >
-                  <p className="text-xs uppercase tracking-widest text-zinc-500 sm:w-40 sm:shrink-0 dark:text-zinc-400">
+                  <p className="font-mono text-xs uppercase tracking-widest text-zinc-500 sm:w-40 sm:shrink-0 dark:text-zinc-400">
                     {formatLoggedOn(log.logged_on)}
                   </p>
                   <div className="min-w-0">
@@ -171,7 +176,7 @@ export default async function AppPage(props: PageProps<"/app">) {
 
 function pillClass(isActive: boolean): string {
   const base =
-    "inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs uppercase tracking-widest transition-colors";
+    "inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs uppercase tracking-widest transition-all duration-150 ease-out";
   const active =
     "border-zinc-900 bg-zinc-900 text-zinc-50 dark:border-zinc-50 dark:bg-zinc-50 dark:text-zinc-900";
   const inactive =

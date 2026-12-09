@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { getArchiveForInsights, getCategories, getPillars } from "@/lib/logs";
@@ -51,18 +52,27 @@ export default async function InsightsPage() {
 
   if (report === null) {
     return (
-      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-6 py-12 sm:px-8">
-        <header className="pb-8">
-          <p className="text-xs uppercase tracking-[0.25em] text-zinc-500 dark:text-zinc-400">
-            Insights
-          </p>
-          <h1 className="mt-4 text-3xl font-medium tracking-tight text-zinc-900 dark:text-zinc-50">
-            The archive measured.
-          </h1>
-          <p className="mt-3 text-sm leading-6 text-zinc-600 dark:text-zinc-400">
-            Patterns only appear once there is something to count. Nothing
-            here is guessed; with no entries there is nothing to report.
-          </p>
+      <main className="anim-page mx-auto flex w-full max-w-5xl flex-1 flex-col px-6 py-12 sm:px-8">
+        <header className="flex items-start justify-between gap-6 pb-8">
+          <div>
+            <p className="text-xs uppercase tracking-[0.25em] text-zinc-500 dark:text-zinc-400">
+              Insights
+            </p>
+            <h1 className="mt-4 text-4xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
+              The archive measured.
+            </h1>
+            <p className="mt-3 text-sm leading-6 text-zinc-600 dark:text-zinc-400">
+              Patterns only appear once there is something to count. Nothing
+              here is guessed; with no entries there is nothing to report.
+            </p>
+          </div>
+          <Image
+            src="/images/insights-figure.jpg"
+            alt=""
+            width={1600}
+            height={1600}
+            className="hidden w-28 shrink-0 rounded-[2px] border border-zinc-200 object-cover sm:block lg:w-32 dark:border-zinc-800"
+          />
         </header>
         <section className="mt-10 rounded-xl border border-dashed border-zinc-300 bg-white/70 px-6 py-8 sm:px-8 dark:border-zinc-700 dark:bg-zinc-950/60">
           <p className="max-w-md text-sm leading-6 text-zinc-600 dark:text-zinc-400">
@@ -71,7 +81,7 @@ export default async function InsightsPage() {
           </p>
           <Link
             href="/app/logs/new"
-            className="mt-6 inline-block rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-zinc-50 transition-colors hover:bg-zinc-800 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200"
+            className="btn-lift mt-6 inline-block rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-zinc-50 transition-colors hover:bg-zinc-800 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200"
           >
             Write the first log
           </Link>
@@ -90,18 +100,30 @@ export default async function InsightsPage() {
   const daysMissing = MIN_INSIGHT_DAYS - totals.daysLogged;
 
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-6 py-12 sm:px-8">
-      <header className="pb-8">
-        <p className="text-xs uppercase tracking-[0.25em] text-zinc-500 dark:text-zinc-400">
-          Insights
-        </p>
-        <h1 className="mt-4 text-3xl font-medium tracking-tight text-zinc-900 dark:text-zinc-50">
-          The archive measured.
-        </h1>
-        <p className="mt-3 text-sm leading-6 text-zinc-600 dark:text-zinc-400">
-          What your own words say, counted honestly. Every number below comes
-          from your logs and nothing else.
-        </p>
+    <main className="anim-page mx-auto flex w-full max-w-5xl flex-1 flex-col px-6 py-12 sm:px-8">
+      <header className="flex items-start justify-between gap-6 pb-8">
+        <div>
+          <p className="text-xs uppercase tracking-[0.25em] text-zinc-500 dark:text-zinc-400">
+            Insights
+          </p>
+          <h1 className="mt-4 text-4xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
+            The archive measured.
+          </h1>
+          <p className="mt-3 text-sm leading-6 text-zinc-600 dark:text-zinc-400">
+            What your own words say, counted honestly. Every number below comes
+            from your logs and nothing else.
+          </p>
+        </div>
+        {/* The figure under the stars: one small square, top-right beside the
+            intro. The same restraint as History and Consistency — a picture
+            that stays in its corner. */}
+        <Image
+          src="/images/insights-figure.jpg"
+          alt=""
+          width={1600}
+          height={1600}
+          className="hidden w-28 shrink-0 rounded-[2px] border border-zinc-200 object-cover sm:block lg:w-32 dark:border-zinc-800"
+        />
       </header>
 
       {/* Totals */}
@@ -214,7 +236,7 @@ function Stat({ label, value, unit }: { label: string; value: string | number; u
       <p className="text-[10px] uppercase tracking-[0.2em] text-zinc-500 dark:text-zinc-400">
         {label}
       </p>
-      <p className="mt-3 text-3xl font-medium tracking-tight tabular-nums text-zinc-900 dark:text-zinc-50">
+      <p className="mt-3 font-mono text-3xl font-medium tracking-tight tabular-nums text-zinc-900 dark:text-zinc-50">
         {value}
       </p>
       {unit ? (

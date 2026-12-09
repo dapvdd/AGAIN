@@ -28,12 +28,12 @@ export default async function NewLogPage(props: PageProps<"/app/logs/new">) {
   ]);
 
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-6 py-12 sm:px-8">
+    <main className="anim-page mx-auto flex w-full max-w-3xl flex-1 flex-col px-6 py-12 sm:px-8">
       <header className="pb-10">
         <p className="text-xs uppercase tracking-[0.25em] text-zinc-500 dark:text-zinc-400">
           New entry
         </p>
-        <h1 className="mt-4 text-3xl font-medium tracking-tight text-zinc-900 dark:text-zinc-50">
+        <h1 className="mt-4 text-4xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
           Write it down.
         </h1>
         <p className="mt-3 max-w-md text-sm leading-6 text-zinc-600 dark:text-zinc-400">

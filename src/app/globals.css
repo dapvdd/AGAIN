@@ -7,21 +7,32 @@
      archive — the active section, a day with writing on it, a pillar's bar —
      and nothing else. Buttons stay black; the accent never shouts. */
   --accent: #2e6b4f;
-  --accent-soft: #e7efea;
+  --accent-soft: #e6efea;
   --accent-strong: #1e4a34;
+  /* Warm surface containers from the design system. */
+  --surface-container: #ecece7;
+  --surface-container-high: #e4e4de;
+  --surface-low: #f3f3ef;
+  --outline: #71717a;
+  --outline-variant: #e4e4e7;
+  --error: #93000a;
+  /* Green tints: pale wash to mid tone. */
+  --tint-1: #dce8e1;
+  --tint-2: #9fc2b0;
+  --tint-3: #5c9177;
   /* Heat scale for the consistency grid: pale wash to full accent. */
   --heat-1: #cfe3d8;
   --heat-2: #9cc3ac;
   --heat-3: #5b9a76;
   --heat-4: #2e6b4f;
   /* One muted tone per pillar, used only as a small dot or a thin bar. */
-  --pillar-gym: #9a3412;
-  --pillar-build: #a16207;
-  --pillar-study: #1d4ed8;
-  --pillar-pray: #7e22ce;
-  --pillar-reflect: #15803d;
-  --pillar-love: #be123c;
-  --pillar-family: #92400e;
+  --pillar-gym: #9e4738;
+  --pillar-build: #82631f;
+  --pillar-study: #385e80;
+  --pillar-pray: #684f7d;
+  --pillar-reflect: #2e6b4f;
+  --pillar-love: #9a5263;
+  --pillar-family: #7a5743;
 }
 
 @theme inline {
@@ -30,6 +41,15 @@
   --color-accent: var(--accent);
   --color-accent-soft: var(--accent-soft);
   --color-accent-strong: var(--accent-strong);
+  --color-surface-container: var(--surface-container);
+  --color-surface-container-high: var(--surface-container-high);
+  --color-surface-low: var(--surface-low);
+  --color-outline: var(--outline);
+  --color-outline-variant: var(--outline-variant);
+  --color-error: var(--error);
+  --color-tint-1: var(--tint-1);
+  --color-tint-2: var(--tint-2);
+  --color-tint-3: var(--tint-3);
   --color-heat-1: var(--heat-1);
   --color-heat-2: var(--heat-2);
   --color-heat-3: var(--heat-3);
@@ -41,8 +61,8 @@
   --color-pillar-reflect: var(--pillar-reflect);
   --color-pillar-love: var(--pillar-love);
   --color-pillar-family: var(--pillar-family);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-instrument-sans);
+  --font-mono: var(--font-spline-mono);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -70,7 +90,123 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-instrument-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+/**
+ * Motion, per the design system: subtle, disciplined, never flashy.
+ *
+ * - `.anim-page`: a page fades and rises 8px as it loads.
+ * - `.anim-row`: list rows stagger in one by one; set `--i` to the row's
+ *   index and each one waits 60ms longer than the last.
+ * - `.anim-cell`: heatmap week-columns pop in left to right; `--i` is the
+ *   column's index, 30ms apart.
+ * - `.anim-ken-burns`: the login hero's slow zoom, a 20-second loop.
+ * - `.anim-master`: the Master's entrance, a slower rise than a page.
+ * - `.btn-lift`: buttons rise 1px on hover.
+ *
+ * All of it collapses under `prefers-reduced-motion` (see the block at the
+ * bottom): durations shrink to nothing, delays drop to zero, and the hero
+ * stops zooming. The animation classes are plain CSS rather than Tailwind
+ * utilities because the stagger needs a per-element `--i` custom property,
+ * which reads more clearly in one place than in every list.
+ */
+@keyframes page-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes cell-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes ken-burns {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.08);
+  }
+}
+
+.anim-page {
+  animation: page-rise 400ms ease-out both;
+}
+
+.anim-row {
+  animation: page-rise 300ms ease-out both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+
+.anim-cell {
+  animation: cell-pop 300ms ease-out both;
+  animation-delay: calc(var(--i, 0) * 30ms);
+}
+
+.anim-ken-burns {
+  animation: ken-burns 20s ease-in-out infinite alternate;
+}
+
+.anim-master {
+  animation: page-rise 500ms ease-out both;
+}
+
+.btn-lift {
+  transition:
+    transform 150ms ease-out,
+    background-color 150ms ease-out,
+    color 150ms ease-out;
+}
+
+.btn-lift:hover {
+  transform: translateY(-1px);
+}
+
+/**
+ * The active section's underline slides in from the left rather than
+ * appearing: a 1px line that grows over 150ms. Idle links grow the same line
+ * in muted zinc on hover, so the motion is the same everywhere and only the
+ * colour says which section you are in.
+ */
+.nav-link {
+  position: relative;
+}
+
+.nav-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -3px;
+  height: 1px;
+  background: #a1a1aa;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition:
+    transform 150ms ease-out,
+    background-color 150ms ease-out;
+}
+
+.nav-link:hover::after {
+  transform: scaleX(1);
+}
+
+.nav-link-active::after {
+  transform: scaleX(1);
+  background: var(--accent);
 }
 
 /**
@@ -112,8 +248,16 @@ body {
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+  /* The hero must not sit zoomed in once its loop is cut short. */
+  .anim-ken-burns {
+    animation: none !important;
+  }
+  .btn-lift:hover {
+    transform: none;
   }
 }

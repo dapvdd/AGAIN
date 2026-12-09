@@ -1,4 +1,7 @@
+import type { CSSProperties } from "react";
+import Image from "next/image";
 import Link from "next/link";
+import { MasterNote } from "@/components/master-note";
 import { requireUser } from "@/lib/auth";
 import { getLogDatesBetween } from "@/lib/logs";
 import { todayIso } from "@/lib/log-input";
@@ -45,13 +48,13 @@ export default async function DashboardPage() {
   const consistency = buildConsistency(counts, today);
 
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-6 py-12 sm:px-8">
+    <main className="anim-page mx-auto flex w-full max-w-5xl flex-1 flex-col px-6 py-12 sm:px-8">
       <header className="flex flex-wrap items-end justify-between gap-4 pb-8">
         <div>
           <p className="text-xs uppercase tracking-[0.25em] text-zinc-500 dark:text-zinc-400">
             Consistency
           </p>
-          <h1 className="mt-4 text-3xl font-medium tracking-tight text-zinc-900 dark:text-zinc-50">
+          <h1 className="mt-4 text-4xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
             Keep showing up.
           </h1>
           <p className="mt-3 max-w-md text-sm leading-6 text-zinc-600 dark:text-zinc-400">
@@ -60,13 +63,27 @@ export default async function DashboardPage() {
           </p>
         </div>
 
-        <Link
-          href={`/app/logs/new?date=${today}`}
-          className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-zinc-50 transition-colors hover:bg-zinc-800 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200"
-        >
-          Log today
-        </Link>
+        <div className="flex items-end gap-4">
+          <Link
+            href={`/app/logs/new?date=${today}`}
+            className="btn-lift shrink-0 rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-zinc-50 transition-colors hover:bg-zinc-800 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200"
+          >
+            Log today
+          </Link>
+          {/* The ridgeline: one small ink landscape, top-right beside the
+              title. It is a quiet picture for a quiet page — it sits next to
+              the heading and goes no further. */}
+          <Image
+            src="/images/consistency-ridge.jpg"
+            alt=""
+            width={1920}
+            height={1280}
+            className="hidden w-44 rounded-[2px] border border-zinc-200 object-cover sm:block lg:w-56 dark:border-zinc-800"
+          />
+        </div>
       </header>
+
+      <MasterNote />
 
       {/* Totals beside the grid on a desktop: the two belong together, and
           a full-width row of four identical boxes was the flattest thing on
@@ -136,8 +153,12 @@ export default async function DashboardPage() {
                   </div>
 
                   <div className="flex min-w-max gap-1">
-                    {consistency.weeks.map((week) => (
-                      <div key={week.start} className="flex w-3 shrink-0 flex-col gap-1">
+                    {consistency.weeks.map((week, weekIndex) => (
+                      <div
+                        key={week.start}
+                        className="anim-cell flex w-3 shrink-0 flex-col gap-1"
+                        style={{ "--i": weekIndex } as CSSProperties}
+                      >
                         {week.days.map((day) => (
                           <span
                             key={day.date}
@@ -174,7 +195,7 @@ function Stat({
       <p className="text-[10px] uppercase tracking-[0.2em] text-zinc-500 dark:text-zinc-400">
         {label}
       </p>
-      <p className="mt-3 text-3xl font-medium tracking-tight tabular-nums text-zinc-900 dark:text-zinc-50">
+      <p className="mt-3 font-mono text-3xl font-medium tracking-tight tabular-nums text-zinc-900 dark:text-zinc-50">
         {value}
       </p>
       <p className="mt-1 text-[10px] uppercase tracking-widest text-zinc-400 dark:text-zinc-500">

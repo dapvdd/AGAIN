@@ -13,10 +13,10 @@ const ITEMS = [
 ] as const;
 
 const idleClass =
-  "text-xs uppercase tracking-widest text-zinc-500 underline-offset-4 hover:text-zinc-900 hover:underline dark:text-zinc-400 dark:hover:text-zinc-100";
+  "nav-link text-xs uppercase tracking-widest text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100";
 
 const activeClass =
-  "text-xs uppercase tracking-widest text-accent underline underline-offset-4 decoration-accent";
+  "nav-link nav-link-active text-xs uppercase tracking-widest text-accent";
 
 /**
  * The ways into the archive: by time, by calendar, by words, and measured —

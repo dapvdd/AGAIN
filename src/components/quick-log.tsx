@@ -156,7 +156,7 @@ export function QuickLogForm({ pillars, defaults }: QuickLogFormProps) {
   const [day, setDay] = useState(defaults.loggedOn);
 
   const choiceClass =
-    "inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-zinc-300 px-2 py-0.5 text-[10px] uppercase tracking-widest transition-colors select-none hover:border-zinc-400 peer-checked:border-accent peer-checked:text-zinc-900 peer-focus-visible:ring-2 peer-focus-visible:ring-zinc-400 peer-focus-visible:ring-offset-1 peer-focus-visible:outline-none dark:border-zinc-700 dark:text-zinc-400 dark:hover:border-zinc-600 dark:peer-checked:border-accent dark:peer-checked:text-zinc-50 dark:peer-focus-visible:ring-zinc-500 dark:peer-focus-visible:ring-offset-zinc-950";
+    "inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-zinc-300 px-2 py-0.5 text-[10px] uppercase tracking-widest transition-all duration-150 ease-out select-none hover:border-zinc-400 peer-checked:border-accent peer-checked:text-zinc-900 peer-focus-visible:ring-2 peer-focus-visible:ring-zinc-400 peer-focus-visible:ring-offset-1 peer-focus-visible:outline-none dark:border-zinc-700 dark:text-zinc-400 dark:hover:border-zinc-600 dark:peer-checked:border-accent dark:peer-checked:text-zinc-50 dark:peer-focus-visible:ring-zinc-500 dark:peer-focus-visible:ring-offset-zinc-950";
 
   return (
     <form action={formAction} className="flex flex-col gap-3">

@@ -1,3 +1,5 @@
+import type { CSSProperties } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { getLogDatesByMonth, getLogsByDate } from "@/lib/logs";
@@ -54,13 +56,23 @@ export default async function HistoryPage(props: PageProps<"/app/history">) {
   const nextMonth = addMonths(month, 1);
 
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-6 py-12 sm:px-8">
+    <main className="anim-page mx-auto flex w-full max-w-5xl flex-1 flex-col px-6 py-12 sm:px-8">
+      {/* The skyline banner: the one wide image inside the app, above the
+          month it belongs to. Restrained by design — it spans the column and
+          stops there, never full-bleed. */}
+      <Image
+        src="/images/history-skyline.jpg"
+        alt=""
+        width={2240}
+        height={1120}
+        className="mb-8 w-full rounded-[2px] border border-zinc-200 object-cover dark:border-zinc-800"
+      />
       <header className="flex flex-wrap items-end justify-between gap-4 pb-8">
         <div>
           <p className="text-xs uppercase tracking-[0.25em] text-zinc-500 dark:text-zinc-400">
             History
           </p>
-          <h1 className="mt-4 text-3xl font-medium tracking-tight text-zinc-900 dark:text-zinc-50">
+          <h1 className="mt-4 text-4xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
             {monthLabel(month)}
           </h1>
           <p className="mt-3 max-w-md text-sm leading-6 text-zinc-600 dark:text-zinc-400">
@@ -131,7 +143,7 @@ export default async function HistoryPage(props: PageProps<"/app/history">) {
 
               const body = (
                 <>
-                  <span className="text-xs">{cell.day}</span>
+                  <span className="font-mono text-xs">{cell.day}</span>
                   {count > 0 ? (
                     <span className="flex items-center gap-1">
                       <span
@@ -217,7 +229,7 @@ export default async function HistoryPage(props: PageProps<"/app/history">) {
           </div>
         ) : (
           <ul className="mt-4 flex flex-col">
-            {dayLogs.map((log) => {
+            {dayLogs.map((log, index) => {
               const labels = [
                 log.pillar,
                 ...log.categories.map((category) => category.name),
@@ -226,7 +238,8 @@ export default async function HistoryPage(props: PageProps<"/app/history">) {
               return (
                 <li
                   key={log.id}
-                  className="border-b border-zinc-200 last:border-b-0 dark:border-zinc-800"
+                  className="anim-row border-b border-zinc-200 last:border-b-0 dark:border-zinc-800"
+                  style={{ "--i": index } as CSSProperties}
                 >
                   <Link
                     href={`/app/logs/${log.id}`}

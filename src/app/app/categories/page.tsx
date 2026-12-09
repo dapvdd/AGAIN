@@ -22,12 +22,12 @@ export default async function CategoriesPage() {
   const categories = await getCategorySummaries();
 
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-6 py-12 sm:px-8">
+    <main className="anim-page mx-auto flex w-full max-w-5xl flex-1 flex-col px-6 py-12 sm:px-8">
       <header className="pb-8">
         <p className="text-xs uppercase tracking-[0.25em] text-zinc-500 dark:text-zinc-400">
           Categories
         </p>
-        <h1 className="mt-4 text-3xl font-medium tracking-tight text-zinc-900 dark:text-zinc-50">
+        <h1 className="mt-4 text-4xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
           Your own words for it.
         </h1>
         <p className="mt-4 max-w-md text-sm leading-6 text-zinc-600 dark:text-zinc-400">

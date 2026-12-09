@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DeleteLog } from "@/components/delete-log";
+import { MasterNote } from "@/components/master-note";
 import { requireUser } from "@/lib/auth";
-import { getLog } from "@/lib/logs";
+import { getLog, getLogsByDate } from "@/lib/logs";
+import { todayIso } from "@/lib/log-input";
 import { formatLoggedOn, formatMoment } from "@/lib/format";
 import { pillarDotClass } from "@/lib/pillars";
 
@@ -25,8 +27,17 @@ export default async function LogPage(props: PageProps<"/app/logs/[id]">) {
     ...log.categories.map((category) => category.name),
   ].filter((label): label is string => Boolean(label));
 
+  // The Master only speaks on today's logs — and a save lands here, so this
+  // is the first thing read after writing. Whether this log is the day's
+  // first is decided by creation order: getLogsByDate returns oldest first.
+  const today = todayIso();
+  const isFirstToday =
+    log.logged_on === today
+      ? (await getLogsByDate(today))[0]?.id === log.id
+      : false;
+
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-6 py-12 sm:px-8">
+    <main className="anim-page mx-auto flex w-full max-w-5xl flex-1 flex-col px-6 py-12 sm:px-8">
       <Link
         href="/app"
         className="text-xs uppercase tracking-widest text-zinc-500 underline-offset-4 hover:underline dark:text-zinc-400"
@@ -47,9 +58,13 @@ export default async function LogPage(props: PageProps<"/app/logs/[id]">) {
           </span>
         </p>
 
-        <h1 className="mt-4 text-3xl font-medium tracking-tight text-zinc-900 dark:text-zinc-50">
+        <h1 className="mt-4 text-4xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
           {log.title ?? formatLoggedOn(log.logged_on)}
         </h1>
+
+        <div className="mt-8">
+          <MasterNote forDate={log.logged_on} isFirstToday={isFirstToday} />
+        </div>
 
         <p className="ruled mt-6 whitespace-pre-wrap px-1 text-sm leading-7 text-zinc-700 dark:text-zinc-300">
           {log.body}
@@ -58,12 +73,12 @@ export default async function LogPage(props: PageProps<"/app/logs/[id]">) {
         <dl className="mt-10 flex flex-col gap-1 border-t border-zinc-200 pt-4 text-xs text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
           <div className="flex gap-2">
             <dt>Written</dt>
-            <dd>{formatMoment(log.created_at)}</dd>
+            <dd className="font-mono">{formatMoment(log.created_at)}</dd>
           </div>
           {log.updated_at !== log.created_at ? (
             <div className="flex gap-2">
               <dt>Changed</dt>
-              <dd>{formatMoment(log.updated_at)}</dd>
+              <dd className="font-mono">{formatMoment(log.updated_at)}</dd>
             </div>
           ) : null}
         </dl>
