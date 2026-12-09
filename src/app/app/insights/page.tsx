@@ -2,12 +2,20 @@ import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { getArchiveForInsights, getCategories, getPillars } from "@/lib/logs";
 import { todayIso } from "@/lib/log-input";
-import { buildInsights } from "@/lib/insights";
-import { formatLoggedOn } from "@/lib/format";
-import type { InsightLog, PillarInsight, WeekdayInsight, MonthSummary } from "@/lib/insights";
-import { formatMoment } from "@/lib/format";
+import {
+  MIN_INSIGHT_DAYS,
+  buildInsights,
+  hasEnoughInsightData,
+  weekdaySummary,
+} from "@/lib/insights";import type {
+  InsightLog,
+  MonthSummary,
+  PillarInsight,
+  WeekdayInsight,
+} from "@/lib/insights";
+import { formatLoggedOn, formatMoment } from "@/lib/format";
 
-export const metadata = { title: "Insights · AGAIN" };
+export const metadata = { title: "Insights" };
 
 const INSIGHT_WEEKS = 12;
 
@@ -42,11 +50,20 @@ export default async function InsightsPage() {
 
   if (report === null) {
     return (
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-6 py-12 sm:px-8">
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          Nothing to measure yet. Write something first.
-        </p>
-        <Link href="/app/logs/new" className="mt-6 text-xs uppercase tracking-widest text-zinc-900 underline underline-offset-4 dark:text-zinc-50">
+      <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-6 py-12 sm:px-8">
+        <header className="pb-8">
+          <p className="text-xs uppercase tracking-[0.25em] text-zinc-500 dark:text-zinc-400">
+            Insights
+          </p>
+          <h1 className="mt-4 text-2xl font-medium tracking-tight text-zinc-900 dark:text-zinc-50">
+            The archive measured.
+          </h1>
+          <p className="mt-3 text-sm leading-6 text-zinc-600 dark:text-zinc-400">
+            Patterns only appear once there is something to count. Nothing
+            here is guessed; with no entries there is nothing to report.
+          </p>
+        </header>
+        <Link href="/app/logs/new" className="text-xs uppercase tracking-widest text-zinc-900 underline underline-offset-4 dark:text-zinc-50">
           Write the first log
         </Link>
       </main>
@@ -55,8 +72,15 @@ export default async function InsightsPage() {
 
   const { totals, pillars: pillarData, categories: categoryData, weekdays, milestones, months } = report;
 
+  // A conclusion needs enough days behind it. Seven distinct written days is
+  // the bar: below it, "you log most on Wednesday" describes one Wednesday,
+  // not a rhythm. Totals and month counts stay visible because they are
+  // records, not inferences.
+  const enoughToConclude = hasEnoughInsightData(totals);
+  const daysMissing = MIN_INSIGHT_DAYS - totals.daysLogged;
+
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-6 py-12 sm:px-8">
+    <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-6 py-12 sm:px-8">
       <header className="pb-8">
         <p className="text-xs uppercase tracking-[0.25em] text-zinc-500 dark:text-zinc-400">
           Insights
@@ -73,44 +97,66 @@ export default async function InsightsPage() {
       {/* Totals */}
       <TotalsBlock totals={totals} />
 
-      {/* Pillars */}
-      <section className="mt-12 border-t border-zinc-200 pt-8 dark:border-zinc-800" aria-label="Pillars">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
+      {!enoughToConclude ? (
+        <section
+          aria-label="Not enough data"
+          className="mt-12 border-t border-zinc-200 pt-8 dark:border-zinc-800"
+        >
           <h2 className="text-xs uppercase tracking-[0.25em] text-zinc-500 dark:text-zinc-400">
-            Pillars — last {INSIGHT_WEEKS} weeks
+            Not enough to conclude yet
           </h2>
-          <WindowLabel start={totals.window.start} end={totals.window.end} />
-        </div>
-        <PillarGrid pillars={pillarData} />
-      </section>
-
-      {/* Weekdays */}
-      <section className="mt-12 border-t border-zinc-200 pt-8 dark:border-zinc-800" aria-label="Weekdays">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-xs uppercase tracking-[0.25em] text-zinc-500 dark:text-zinc-400">
-            When you write
-          </h2>
-          <WindowLabel start={totals.window.start} end={totals.window.end} />
-        </div>
-        <WeekdayInsight row={weekdays} />
-      </section>
-
-      {/* Categories */}
-      <section className="mt-12 border-t border-zinc-200 pt-8 dark:border-zinc-800" aria-label="Categories">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-xs uppercase tracking-[0.25em] text-zinc-500 dark:text-zinc-400">
-            What you keep naming
-          </h2>
-          <WindowLabel start={totals.window.start} end={totals.window.end} />
-        </div>
-        {categoryData.length === 0 ? (
-          <p className="mt-4 text-sm text-zinc-500 dark:text-zinc-400">
-            No categories yet. Name the things you come back to on the log form.
+          <p className="mt-3 max-w-xl text-sm leading-6 text-zinc-600 dark:text-zinc-400">
+            You have written on {totals.daysLogged} of the {MIN_INSIGHT_DAYS}{" "}
+            days these patterns need. Write on {daysMissing} more{" "}
+            {daysMissing === 1 ? "day" : "days"} and the pillar, weekday and
+            category patterns appear. Until then the numbers above are counts
+            of your records, not claims about you.
           </p>
-        ) : (
-          <CategoryBars categories={categoryData} />
-        )}
-      </section>
+        </section>
+      ) : null}
+
+      {enoughToConclude ? (
+        <>
+          {/* Pillars */}
+          <section className="mt-12 border-t border-zinc-200 pt-8 dark:border-zinc-800" aria-label="Pillars">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="text-xs uppercase tracking-[0.25em] text-zinc-500 dark:text-zinc-400">
+                Pillars — last {INSIGHT_WEEKS} weeks
+              </h2>
+              <WindowLabel start={totals.window.start} end={totals.window.end} />
+            </div>
+            <PillarGrid pillars={pillarData} />
+          </section>
+
+          {/* Weekdays */}
+          <section className="mt-12 border-t border-zinc-200 pt-8 dark:border-zinc-800" aria-label="Weekdays">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="text-xs uppercase tracking-[0.25em] text-zinc-500 dark:text-zinc-400">
+                When you write
+              </h2>
+              <WindowLabel start={totals.window.start} end={totals.window.end} />
+            </div>
+            <WeekdayInsight row={weekdays} />
+          </section>
+
+          {/* Categories */}
+          <section className="mt-12 border-t border-zinc-200 pt-8 dark:border-zinc-800" aria-label="Categories">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="text-xs uppercase tracking-[0.25em] text-zinc-500 dark:text-zinc-400">
+                What you keep naming
+              </h2>
+              <WindowLabel start={totals.window.start} end={totals.window.end} />
+            </div>
+            {categoryData.length === 0 ? (
+              <p className="mt-4 text-sm text-zinc-500 dark:text-zinc-400">
+                No categories yet. Name the things you come back to on the log form.
+              </p>
+            ) : (
+              <CategoryBars categories={categoryData} />
+            )}
+          </section>
+        </>
+      ) : null}
 
       {/* Monthly view */}
       <section className="mt-12 border-t border-zinc-200 pt-8 dark:border-zinc-800" aria-label="Months">
@@ -183,30 +229,42 @@ function TotalsBlock({ totals }: { totals: { daysLogged: number; entries: number
 function PillarGrid({ pillars }: { pillars: PillarInsight[] }) {
   return (
     <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-      {pillars.map((pillar) => (
-        <li
-          key={pillar.key}
-          className="rounded-md border border-zinc-200 p-3 dark:border-zinc-800"
-        >
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-medium uppercase tracking-widest text-zinc-900 dark:text-zinc-50">
-              {pillar.label}
-            </p>
-            <span className="text-[10px] uppercase tracking-widest text-zinc-400 dark:text-zinc-500">
-              {pillar.daysLogged}d
-            </span>
-          </div>
-          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800">
-            <div
-              className="h-full rounded-full bg-zinc-900 dark:bg-zinc-100"
-              style={{ width: `${Math.round(pillar.consistency * 100)}%` }}
-            />
-          </div>
-          <p className="mt-2 text-[10px] tabular-nums text-zinc-500 dark:text-zinc-400">
-            {pillar.entries} {pillar.entries === 1 ? "entry" : "entries"}
-          </p>
-        </li>
-      ))}
+      {pillars.map((pillar) => {
+        const empty = pillar.entries === 0;
+        return (
+          <li
+            key={pillar.key}
+            className="rounded-md border border-zinc-200 p-3 dark:border-zinc-800"
+          >
+            <div className="flex items-center justify-between">
+              <p className="text-xs font-medium uppercase tracking-widest text-zinc-900 dark:text-zinc-50">
+                {pillar.label}
+              </p>
+              <span className="text-[10px] uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
+                {empty ? "—" : `${pillar.daysLogged}d`}
+              </span>
+            </div>
+            {empty ? (
+              <p className="mt-3 text-[10px] text-zinc-500 dark:text-zinc-400">
+                Not logged yet
+              </p>
+            ) : (
+              <>
+                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800">
+                  <div
+                    className="h-full rounded-full bg-zinc-900 dark:bg-zinc-100"
+                    style={{ width: `${Math.round(pillar.consistency * 100)}%` }}
+                  />
+                </div>
+                <p className="mt-2 text-[10px] tabular-nums text-zinc-500 dark:text-zinc-400">
+                  {pillar.entries}{" "}
+                  {pillar.entries === 1 ? "entry" : "entries"}
+                </p>
+              </>
+            )}
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -227,8 +285,8 @@ function WeekdayInsight({ row }: { row: WeekdayInsight[] }) {
               />
             ))}
           </div>
-          <span className="w-16 text-right text-[10px] tabular-nums text-zinc-500 dark:text-zinc-400">
-            {day.entries} · {day.daysLogged}d
+          <span className="w-24 text-right text-[10px] tabular-nums text-zinc-500 dark:text-zinc-400">
+            {weekdaySummary(day)}
           </span>
         </li>
       ))}

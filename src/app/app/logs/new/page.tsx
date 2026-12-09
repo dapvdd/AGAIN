@@ -4,6 +4,8 @@ import { requireUser } from "@/lib/auth";
 import { isDateOnly } from "@/lib/log-input";
 import { getCategories, getPillars } from "@/lib/logs";
 
+export const metadata = { title: "New log" };
+
 /**
  * ?date=YYYY-MM-DD lets the calendar offer a day directly. The value is
  * checked with the same calendar rule the form and the actions use, so a
@@ -26,7 +28,7 @@ export default async function NewLogPage(props: PageProps<"/app/logs/new">) {
   ]);
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-6 py-12 sm:px-8">
+    <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-6 py-12 sm:px-8">
       <header className="pb-10">
         <p className="text-xs uppercase tracking-[0.25em] text-zinc-500 dark:text-zinc-400">
           New entry
@@ -34,6 +36,10 @@ export default async function NewLogPage(props: PageProps<"/app/logs/new">) {
         <h1 className="mt-4 text-2xl font-medium tracking-tight text-zinc-900 dark:text-zinc-50">
           Write it down.
         </h1>
+        <p className="mt-3 max-w-md text-sm leading-6 text-zinc-600 dark:text-zinc-400">
+          A day and a note are enough. Pillars and categories are optional
+          labels that help you find it again.
+        </p>
       </header>
 
       <LogForm

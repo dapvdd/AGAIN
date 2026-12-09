@@ -4,6 +4,10 @@
  * server timezone never leaks into the archive.
  */
 
+/**
+ * A calendar day is not a moment: it must not shift when the reader's zone is
+ * applied, so it is formatted in UTC and always names the day that was stored.
+ */
 const DAY_FORMAT = new Intl.DateTimeFormat("en-US", {
   weekday: "short",
   day: "numeric",
@@ -12,6 +16,10 @@ const DAY_FORMAT = new Intl.DateTimeFormat("en-US", {
   timeZone: "UTC",
 });
 
+/**
+ * A timestamp is a moment, and the archive is read by one person in one place:
+ * displayed in the user's own zone (WIB, UTC+7), never in UTC.
+ */
 const MOMENT_FORMAT = new Intl.DateTimeFormat("en-US", {
   day: "numeric",
   month: "short",
@@ -19,6 +27,14 @@ const MOMENT_FORMAT = new Intl.DateTimeFormat("en-US", {
   hour: "2-digit",
   minute: "2-digit",
   hour12: false,
+  timeZone: "Asia/Jakarta",
+});
+
+/** `9 Des 2026` for a `YYYY-MM-DD` day, in the user's own language. */
+const HUMAN_DAY_FORMAT = new Intl.DateTimeFormat("id-ID", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
   timeZone: "UTC",
 });
 
@@ -29,6 +45,18 @@ export function formatLoggedOn(loggedOn: string): string {
     return loggedOn;
   }
   return DAY_FORMAT.format(date);
+}
+
+/**
+ * `2026-12-09` -> `9 Des 2026`. The unambiguous shape the quick log shows
+ * beside the native date field, whose US-style `MM/DD/YYYY` needs a label.
+ */
+export function formatHumanDay(loggedOn: string): string {
+  const date = new Date(`${loggedOn}T00:00:00.000Z`);
+  if (Number.isNaN(date.getTime())) {
+    return loggedOn;
+  }
+  return HUMAN_DAY_FORMAT.format(date);
 }
 
 /**
@@ -65,11 +93,11 @@ export function singleParam(
   return typeof value === "string" ? value : undefined;
 }
 
-/** An ISO timestamp -> `Sep 29, 2026, 21:04 UTC`. */
+/** An ISO timestamp -> `Sep 29, 2026, 21:04 WIB` (the user's zone, not UTC). */
 export function formatMoment(value: string): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) {
     return "—";
   }
-  return `${MOMENT_FORMAT.format(date)} UTC`;
+  return `${MOMENT_FORMAT.format(date)} WIB`;
 }

@@ -27,6 +27,8 @@ import { formatLoggedOn } from "@/lib/format";
  * not a red mark: a missed day is not a failure, and a page that treated it
  * like one would be measuring guilt rather than consistency.
  */
+export const metadata = { title: "Consistency" };
+
 export default async function DashboardPage() {
   await requireUser();
 
@@ -43,7 +45,7 @@ export default async function DashboardPage() {
   const consistency = buildConsistency(counts, today);
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-6 py-12 sm:px-8">
+    <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-6 py-12 sm:px-8">
       <header className="flex flex-wrap items-end justify-between gap-4 pb-8">
         <div>
           <p className="text-xs uppercase tracking-[0.25em] text-zinc-500 dark:text-zinc-400">
@@ -52,6 +54,10 @@ export default async function DashboardPage() {
           <h1 className="mt-4 text-2xl font-medium tracking-tight text-zinc-900 dark:text-zinc-50">
             Keep showing up.
           </h1>
+          <p className="mt-3 max-w-md text-sm leading-6 text-zinc-600 dark:text-zinc-400">
+            Each square is one day; the darker it is, the more you wrote on it.
+            Days that have not happened yet stay blank.
+          </p>
         </div>
 
         <Link
@@ -209,10 +215,12 @@ function Legend() {
  */
 function tone(day: ConsistencyDay): string {
   if (day.future) {
-    return "bg-zinc-100 dark:bg-zinc-900";
+    // A day that has not happened is not an empty day: leave the cell blank
+    // rather than drawing a square that looks like a missed one.
+    return "bg-transparent";
   }
   if (day.isToday) {
-    return "ring-1 ring-inset ring-zinc-400 dark:ring-zinc-600 " + fill(day.count);
+    return "ring-1 ring-inset ring-zinc-500 dark:ring-zinc-400 " + fill(day.count);
   }
   return fill(day.count);
 }
@@ -234,7 +242,7 @@ function fill(count: number): string {
 
 function cellTitle(day: ConsistencyDay): string {
   if (day.future) {
-    return formatLoggedOn(day.date);
+    return `${formatLoggedOn(day.date)} — not yet`;
   }
   return `${formatLoggedOn(day.date)} — ${day.count} ${day.count === 1 ? "log" : "logs"}`;
 }

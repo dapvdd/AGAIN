@@ -30,7 +30,7 @@ export function AppNav() {
   return (
     // Wraps rather than overflowing: five sections plus a wordmark and a
     // sign-out will not fit a narrow phone on one line.
-    <nav aria-label="Sections" className="flex flex-wrap items-center gap-x-3 sm:gap-x-4">
+    <nav aria-label="Sections" className="flex flex-wrap items-center gap-x-2.5 sm:gap-x-3">
       {ITEMS.map((item) => {
         // /app is the list, so it must not light up for /app/history.
         const active =

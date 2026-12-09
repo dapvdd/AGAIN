@@ -255,6 +255,13 @@ export function LogForm({
         >
           {cancelLabel}
         </Link>
+        <span
+          role="status"
+          aria-live="polite"
+          className="text-xs text-zinc-500 dark:text-zinc-400"
+        >
+          {pending ? "Saving. Keep this page open." : ""}
+        </span>
       </div>
     </form>
   );

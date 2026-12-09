@@ -3,6 +3,8 @@ import { requireUser } from "@/lib/auth";
 import { getPillars, getRecentLogs, RECENT_LOGS_LIMIT } from "@/lib/logs";
 import { firstLine, formatLoggedOn, singleParam } from "@/lib/format";
 
+export const metadata = { title: "Logs" };
+
 export default async function AppPage(props: PageProps<"/app">) {
   await requireUser();
 
@@ -41,11 +43,17 @@ export default async function AppPage(props: PageProps<"/app">) {
     : null;
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-6 py-12 sm:px-8">
+    <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-6 py-12 sm:px-8">
       <header className="flex flex-wrap items-center justify-between gap-4 pb-8">
-        <h1 className="text-2xl font-medium tracking-tight text-zinc-900 dark:text-zinc-50">
-          Logs
-        </h1>
+        <div>
+          <h1 className="text-2xl font-medium tracking-tight text-zinc-900 dark:text-zinc-50">
+            Logs
+          </h1>
+          <p className="mt-3 max-w-md text-sm leading-6 text-zinc-600 dark:text-zinc-400">
+            Everything you have written, newest first. Filter by pillar to see
+            one part of your life at a time.
+          </p>
+        </div>
         <Link
           href="/app/logs/new"
           className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-zinc-50 transition-colors hover:bg-zinc-800 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200"

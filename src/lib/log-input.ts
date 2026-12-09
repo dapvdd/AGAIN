@@ -43,9 +43,23 @@ export function isDateOnly(value: string): boolean {
   );
 }
 
-/** Today as a `date` literal, for the server-side default. */
+/**
+ * Today as a `date` literal, for the server-side default.
+ *
+ * The archive belongs to one person reading it in one place: the user's own
+ * calendar day (WIB, UTC+7), not the server's UTC day. Between midnight and
+ * 07:00 in Jakarta the two disagree, and an entry written then would otherwise
+ * be filed under yesterday.
+ */
+const ISO_DAY_FORMAT = new Intl.DateTimeFormat("en-CA", {
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  timeZone: "Asia/Jakarta",
+});
+
 export function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
+  return ISO_DAY_FORMAT.format(new Date());
 }
 
 export interface LogInput {

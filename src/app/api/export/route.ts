@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireUser } from "@/lib/auth";
+import { getCurrentUser } from "@/lib/auth";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 /**
@@ -12,9 +12,19 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
  * This is the "take your data out" path that the product's privacy promise
  * requires ("your data stays yours"). The same data can be backed up by
  * running the SQL in the export migration manually; this is the in-app path.
+ *
+ * It answers 401 with JSON rather than redirecting to /login: the caller is
+ * fetch(), and a redirect would hand it a login page with a 200 status.
  */
 export async function GET() {
-  const user = await requireUser();
+  const user = await getCurrentUser();
+
+  if (user === null) {
+    return NextResponse.json(
+      { error: "Sign in to export your archive." },
+      { status: 401 },
+    );
+  }
 
   try {
     const supabase = await createSupabaseServerClient();

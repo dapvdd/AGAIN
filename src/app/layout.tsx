@@ -13,7 +13,10 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "AGAIN",
+  title: {
+    default: "AGAIN",
+    template: "%s · AGAIN",
+  },
   description: "If today fails, start AGAIN. A personal life tracker and searchable life archive.",
 };
 

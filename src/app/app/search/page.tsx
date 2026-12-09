@@ -17,6 +17,8 @@ import {
  * navigation, not a request, which keeps the query in the URL where the rest
  * of the app already keeps its state.
  */
+export const metadata = { title: "Search" };
+
 export default async function SearchPage(props: PageProps<"/app/search">) {
   await requireUser();
 
@@ -28,7 +30,7 @@ export default async function SearchPage(props: PageProps<"/app/search">) {
   const results = query === null ? null : await searchLogs(query);
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-6 py-12 sm:px-8">
+    <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-6 py-12 sm:px-8">
       <header className="pb-8">
         <p className="text-xs uppercase tracking-[0.25em] text-zinc-500 dark:text-zinc-400">
           Search
@@ -36,6 +38,11 @@ export default async function SearchPage(props: PageProps<"/app/search">) {
         <h1 className="mt-4 text-2xl font-medium tracking-tight text-zinc-900 dark:text-zinc-50">
           Find it again.
         </h1>
+        <p className="mt-3 max-w-md text-sm leading-6 text-zinc-600 dark:text-zinc-400">
+          Every title and note you have written, searchable by its own words.
+          The query stays in the address bar, so a search can be shared or
+          bookmarked.
+        </p>
       </header>
 
       <form
@@ -49,6 +56,7 @@ export default async function SearchPage(props: PageProps<"/app/search">) {
         </label>
         <input
           id="q"
+          key={query ?? "empty"}
           name="q"
           type="search"
           defaultValue={query ?? ""}

@@ -112,16 +112,20 @@ async function saveLog(
   const supabase = await createSupabaseServerClient();
 
   const input = readLogInput(formData);
-  const pillarKeys = (await getPillars()).map((pillar) => pillar.key);
+
+  // A blank pillar needs no compass to validate, and most quick logs leave it
+  // blank. Skipping that read is one fewer round trip on the common save.
+  const pillarKeys =
+    input.pillar === ""
+      ? []
+      : (await getPillars()).map((pillar) => pillar.key);
+
   const errors = validateLogInput(input, pillarKeys);
   if (Object.keys(errors).length > 0) {
     return { ok: false, errors };
   }
 
-  if (existingId !== null && !(await logExists(supabase, existingId))) {
-    return { ok: false, errors: { form: "That log no longer exists." } };
-  }
-
+  // Only after validation: an invalid entry must not leave a category behind.
   const categories = await prepareCategories(supabase, input);
   if (categories.error) {
     return { ok: false, errors: { categories: categories.error } };
@@ -189,14 +193,21 @@ async function saveLog(
   }
 
   // Retagging is delete-then-insert by design: the join table carries no
-  // updatable column and has no UPDATE policy.
-  const { error: clearError } = await supabase
-    .from("log_categories")
-    .delete()
-    .eq("log_id", id);
+  // updatable column and has no UPDATE policy. A brand-new log has nothing to
+  // clear, so the delete is skipped on the common create path — one fewer
+  // round trip before the user is told it saved.
+  if (existingId !== null) {
+    const { error: clearError } = await supabase
+      .from("log_categories")
+      .delete()
+      .eq("log_id", id);
 
-  if (clearError) {
-    return { ok: false, errors: { form: "The categories could not be updated." } };
+    if (clearError) {
+      return {
+        ok: false,
+        errors: { form: "The categories could not be updated." },
+      };
+    }
   }
 
   if (categories.ids.length > 0) {
@@ -344,19 +355,6 @@ async function findCategoryByName(
   }
 
   return (data as { id: string } | null)?.id ?? null;
-}
-
-async function logExists(
-  supabase: SupabaseClient,
-  id: string,
-): Promise<boolean> {
-  const { data, error } = await supabase
-    .from("logs")
-    .select("id")
-    .eq("id", id)
-    .maybeSingle();
-
-  return !error && Boolean(data);
 }
 
 function readLogInput(formData: FormData): LogInput {

@@ -26,6 +26,8 @@ import {
  * unparseable value falls back to the current month, and a day that is not in
  * the month being shown is not allowed to select anything.
  */
+export const metadata = { title: "History" };
+
 export default async function HistoryPage(props: PageProps<"/app/history">) {
   await requireUser();
 
@@ -51,7 +53,7 @@ export default async function HistoryPage(props: PageProps<"/app/history">) {
   const nextMonth = addMonths(month, 1);
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-6 py-12 sm:px-8">
+    <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-6 py-12 sm:px-8">
       <header className="flex flex-wrap items-end justify-between gap-4 pb-8">
         <div>
           <p className="text-xs uppercase tracking-[0.25em] text-zinc-500 dark:text-zinc-400">
@@ -60,6 +62,10 @@ export default async function HistoryPage(props: PageProps<"/app/history">) {
           <h1 className="mt-4 text-2xl font-medium tracking-tight text-zinc-900 dark:text-zinc-50">
             {monthLabel(month)}
           </h1>
+          <p className="mt-3 max-w-md text-sm leading-6 text-zinc-600 dark:text-zinc-400">
+            Every day of the month, with what you wrote on it. Pick a day to
+            read it.
+          </p>
         </div>
 
         <nav
@@ -74,7 +80,7 @@ export default async function HistoryPage(props: PageProps<"/app/history">) {
             &#8249;
           </MonthLink>
           {isSameMonth(month, currentMonth) ? (
-            <span className="px-2 text-zinc-400 dark:text-zinc-600">Today</span>
+            <span className="px-2 text-zinc-500 dark:text-zinc-400">Today</span>
           ) : (
             <MonthLink
               href={monthHref(currentMonth)}
@@ -117,7 +123,7 @@ export default async function HistoryPage(props: PageProps<"/app/history">) {
               const isToday = cell.date === today;
 
               const tone = isSelected
-                ? "bg-zinc-900 text-zinc-50 dark:bg-zinc-50 dark:text-zinc-900"
+                ? "bg-zinc-900 font-semibold text-zinc-50 dark:bg-zinc-50 dark:text-zinc-900"
                 : cell.inMonth
                   ? "bg-white text-zinc-900 dark:bg-zinc-950 dark:text-zinc-50"
                   : "bg-zinc-50 text-zinc-400 dark:bg-zinc-950/60 dark:text-zinc-700";
@@ -135,7 +141,7 @@ export default async function HistoryPage(props: PageProps<"/app/history">) {
                         }
                       />
                       {count > 1 ? (
-                        <span className="text-[10px] leading-none opacity-70">
+                        <span className="text-[10px] leading-none opacity-90">
                           {count}
                         </span>
                       ) : null}
@@ -145,10 +151,10 @@ export default async function HistoryPage(props: PageProps<"/app/history">) {
               );
 
               const className = [
-                "flex min-h-14 flex-col items-center justify-between gap-1 p-2 sm:min-h-20",
+                "flex min-h-11 flex-col items-center justify-between gap-1 p-2 sm:min-h-16",
                 tone,
                 isToday && !isSelected
-                  ? "ring-1 ring-inset ring-zinc-400 dark:ring-zinc-600"
+                  ? "ring-1 ring-inset ring-zinc-500 dark:ring-zinc-400"
                   : "",
               ]
                 .filter(Boolean)

@@ -2,6 +2,8 @@ import { CategoryManager } from "@/components/category-manager";
 import { requireUser } from "@/lib/auth";
 import { getCategorySummaries } from "@/lib/logs";
 
+export const metadata = { title: "Categories" };
+
 /**
  * The user's own vocabulary for the archive.
  *
@@ -20,7 +22,7 @@ export default async function CategoriesPage() {
   const categories = await getCategorySummaries();
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-6 py-12 sm:px-8">
+    <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-6 py-12 sm:px-8">
       <header className="pb-8">
         <p className="text-xs uppercase tracking-[0.25em] text-zinc-500 dark:text-zinc-400">
           Categories

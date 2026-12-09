@@ -100,9 +100,8 @@ afterEach(() => {
 describe("two-user scoping (user A acts; user B's records are the target)", () => {
   it("treats a log belonging to user B as nonexistent for updates", async () => {
     const fake = useFake({
-      "select:pillars": PILLAR_RESPONSE,
-      // The write path first checks the log exists: RLS answers "no row".
-      "select:logs": { data: [] },
+      // Stand-in for RLS: the update matches user B's row and returns none.
+      "update:logs": { data: [] },
     });
 
     const result = await updateLog(
@@ -112,8 +111,8 @@ describe("two-user scoping (user A acts; user B's records are the target)", () =
 
     // A log that is not yours is indistinguishable from one that does not exist.
     expect(result.errors.form).toBe("That log no longer exists.");
-    // No update statement was ever built — the missing-row check stopped it.
-    expect(fake.callsTo("logs", "update")).toEqual([]);
+    // The update was scoped to the id; RLS, not the client, is what refused it.
+    expect(fake.callsTo("logs", "update")).toHaveLength(1);
   });
 
   it("refuses to attach a category owned by user B to user A's new log", async () => {

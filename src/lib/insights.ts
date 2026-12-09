@@ -105,6 +105,17 @@ export function summarizeTotals(logs: ReadonlyArray<InsightLog>, window: Insight
   };
 }
 
+/**
+ * A conclusion needs enough days behind it to be worth stating. Seven distinct
+ * written days is the bar: below it, "you log most on Wednesday" is a fact
+ * about one Wednesday, not about a rhythm.
+ */
+export const MIN_INSIGHT_DAYS = 7;
+
+export function hasEnoughInsightData(totals: InsightTotals): boolean {
+  return totals.daysLogged >= MIN_INSIGHT_DAYS;
+}
+
 export interface PillarInsight {
   key: string;
   label: string;
@@ -188,6 +199,19 @@ export interface WeekdayInsight {
   label: string;
   entries: number;
   daysLogged: number;
+}
+
+/**
+ * The one-line figure beside a weekday row. Zero is said in words instead of
+ * the puzzling "0 · 0d" it used to print.
+ */
+export function weekdaySummary(day: WeekdayInsight): string {
+  if (day.entries === 0) {
+    return "none";
+  }
+  const entries = `${day.entries} ${day.entries === 1 ? "log" : "logs"}`;
+  const days = `${day.daysLogged} ${day.daysLogged === 1 ? "day" : "days"}`;
+  return `${entries} · ${days}`;
 }
 
 /** Which weekdays the user actually writes on, from real data only. */

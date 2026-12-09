@@ -5,6 +5,8 @@ import { requireUser } from "@/lib/auth";
 import { getLog } from "@/lib/logs";
 import { formatLoggedOn, formatMoment } from "@/lib/format";
 
+export const metadata = { title: "Log" };
+
 export default async function LogPage(props: PageProps<"/app/logs/[id]">) {
   await requireUser();
 
@@ -23,7 +25,7 @@ export default async function LogPage(props: PageProps<"/app/logs/[id]">) {
   ].filter((label): label is string => Boolean(label));
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-6 py-12 sm:px-8">
+    <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-6 py-12 sm:px-8">
       <Link
         href="/app"
         className="text-xs uppercase tracking-widest text-zinc-500 underline-offset-4 hover:underline dark:text-zinc-400"

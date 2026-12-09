@@ -202,6 +202,22 @@ describe("createLog", () => {
     expect(vi.mocked(revalidatePath)).toHaveBeenCalledWith("/app", "layout");
   });
 
+  it("does not read the compass or clear categories when it has neither", async () => {
+    const fake = useFake({ "insert:logs": { data: [{ id: LOG_ID }] } });
+
+    await expect(
+      createLog(
+        EMPTY_LOG_FORM_STATE,
+        form({ logged_on: "2026-06-15", body: "A note." }),
+      ),
+    ).rejects.toThrow(`NEXT_REDIRECT:/app/logs/${LOG_ID}`);
+
+    // The common save is one insert: no pillars read, no empty retag delete.
+    expect(fake.calls.map((call) => `${call.op}:${call.table}`)).toEqual([
+      "insert:logs",
+    ]);
+  });
+
   it("treats a blank day as today", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-06-15T09:30:00.000Z"));
@@ -379,9 +395,8 @@ describe("updateLog", () => {
 
   it("reports a log the database hands back as absent", async () => {
     const fake = useFake({
-      "select:pillars": PILLAR_RESPONSE,
-      // Stand-in for RLS: the id is well-formed but resolves to no row.
-      "select:logs": { data: [] },
+      // Stand-in for RLS: the id is well-formed but the update returns no row.
+      "update:logs": { data: [] },
     });
 
     const state = await updateLog(
@@ -390,7 +405,7 @@ describe("updateLog", () => {
     );
 
     expect(state.errors.form).toBe("That log no longer exists.");
-    expect(fake.callsTo("logs", "update")).toEqual([]);
+    expect(fake.callsTo("logs", "update")).toHaveLength(1);
     expect(fake.callsTo("log_categories")).toEqual([]);
   });
 
@@ -436,8 +451,6 @@ describe("updateLog", () => {
     ).rejects.toThrow(`NEXT_REDIRECT:/app/logs/${LOG_ID}`);
 
     expect(fake.calls.map((call) => `${call.op}:${call.table}`)).toEqual([
-      "select:pillars",
-      "select:logs",
       "select:categories",
       "update:logs",
       "delete:log_categories",

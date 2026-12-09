@@ -1,8 +1,15 @@
 "use client";
 
-import { useActionState, useCallback, useEffect, useRef, useState } from "react";
+import {
+  useActionState,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import Link from "next/link";
 import { createLog } from "@/app/actions/logs";
+import { formatHumanDay } from "@/lib/format";
 import {
   EMPTY_LOG_FORM_STATE,
   type LogFormState,
@@ -14,28 +21,54 @@ import type { Pillar } from "@/lib/types";
  * something down without navigating to a form. Only body and day are
  * required; pillar and categories are collapsible options.
  *
- * Shown as a sticky trigger in the app layout header; when open it renders as
- * a full-width strip on mobile (bottom-sheet style, above the nav) and as a
- * slim inline panel on wide screens.
- *
- * Submitting it calls the same `createLog` action as the full form, so the
- * archive and the navigation are updated the same way they would be on a full
- * submit. A successful save redirects to the new log's page.
+ * The panel is a centred dialog over a dimmed page, so it reads as one task
+ * that can be dismissed rather than a strip that disappears when you scroll.
+ * Submitting it calls the same `createLog` action as the full form, so a
+ * successful save redirects to the new log's page.
  */
 
 interface QuickLogProps {
   pillars: Pillar[];
   /** Pop open when true. The parent controls this via the open/close setter. */
   initialOpen?: boolean;
-  onClose?: () => void;
 }
 
 export function QuickLog({ pillars, initialOpen = false }: QuickLogProps) {
   const [open, setOpen] = useState(initialOpen);
+  const close = useCallback(() => setOpen(false), []);
   const toggle = useCallback(() => setOpen((o) => !o), []);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+
+  // A native modal dialog: it traps focus, dims the page and handles Escape by
+  // itself, which is the whole interaction without a second implementation.
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (dialog === null) {
+      return;
+    }
+    if (!dialog.open) {
+      dialog.showModal();
+    }
+    dialog.querySelector<HTMLTextAreaElement>("textarea")?.focus();
+
+    // A click that lands on the backdrop reports the dialog itself.
+    function onClick(event: MouseEvent) {
+      if (event.target === dialog) {
+        close();
+      }
+    }
+    dialog.addEventListener("click", onClick);
+    return () => dialog.removeEventListener("click", onClick);
+  }, [close]);
 
   const today = localToday();
-  const [defaults] = useState(() => ({ loggedOn: today, pillar: "", categoryIds: [], title: "", body: "" }));
+  const [defaults] = useState(() => ({
+    loggedOn: today,
+    pillar: "",
+    categoryIds: [],
+    title: "",
+    body: "",
+  }));
 
   return (
     <>
@@ -47,18 +80,37 @@ export function QuickLog({ pillars, initialOpen = false }: QuickLogProps) {
         aria-label={open ? "Close quick log" : "Open quick log"}
         className="shrink-0 rounded-md bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-50 transition-colors hover:bg-zinc-800 focus-visible:ring-2 focus-visible:ring-zinc-400 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200 dark:focus-visible:ring-zinc-500 dark:focus-visible:ring-offset-zinc-950 sm:px-4 sm:py-2 sm:text-sm"
       >
-        {open ? "Done" : "Log"}
+        Log
       </button>
 
       {open ? (
-        <div
+        <dialog
+          ref={dialogRef}
           id="quick-log-panel"
-          role="region"
-          aria-label="Quick log"
-          className="absolute left-0 right-0 top-full z-50 border-t border-zinc-200 bg-white px-4 py-4 shadow-lg dark:border-zinc-800 dark:bg-zinc-950 sm:static sm:border-0 sm:shadow-none"
+          aria-labelledby="quick-log-title"
+          onCancel={(event) => {
+            event.preventDefault();
+            close();
+          }}
+          className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-lg border border-zinc-200 bg-white p-4 text-zinc-900 shadow-xl backdrop:bg-zinc-900/40 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-50 dark:backdrop:bg-zinc-950/70"
         >
+          <div className="flex items-center justify-between gap-4 pb-3">
+            <h2
+              id="quick-log-title"
+              className="text-xs uppercase tracking-widest text-zinc-500 dark:text-zinc-400"
+            >
+              Quick log
+            </h2>
+            <button
+              type="button"
+              onClick={close}
+              className="text-xs uppercase tracking-widest text-zinc-500 underline-offset-4 hover:text-zinc-900 hover:underline dark:text-zinc-400 dark:hover:text-zinc-100"
+            >
+              Done
+            </button>
+          </div>
           <QuickLogForm pillars={pillars} defaults={defaults} />
-        </div>
+        </dialog>
       ) : null}
     </>
   );
@@ -99,37 +151,24 @@ export function QuickLogForm({ pillars, defaults }: QuickLogFormProps) {
         state.errors.loggedOn ??
         "Could not save. Try again.";
 
-  const bodyRef = useRef<HTMLTextAreaElement>(null);
-  const dayRef = useRef<HTMLInputElement>(null);
   const [idempotencyKey] = useState(() => generateUuid());
-
-  // Auto-focus the body on mount
-  useEffect(() => {
-    bodyRef.current?.focus();
-  }, []);
-
-  // Pre-fill today if the day field is still empty (SSR vs client mismatch)
-  useEffect(() => {
-    const input = dayRef.current;
-    if (input && input.value === "") {
-      input.value = defaults.loggedOn;
-    }
-  }, [defaults.loggedOn]);
+  const [day, setDay] = useState(defaults.loggedOn);
 
   const choiceClass =
     "cursor-pointer rounded-full border border-zinc-300 px-2 py-0.5 text-[10px] uppercase tracking-widest transition-colors select-none hover:border-zinc-400 peer-checked:border-zinc-900 peer-checked:text-zinc-900 peer-focus-visible:ring-2 peer-focus-visible:ring-zinc-400 peer-focus-visible:ring-offset-1 peer-focus-visible:outline-none dark:border-zinc-700 dark:text-zinc-400 dark:hover:border-zinc-600 dark:peer-checked:border-zinc-100 dark:peer-checked:text-zinc-50 dark:peer-focus-visible:ring-zinc-500 dark:peer-focus-visible:ring-offset-zinc-950";
 
   return (
     <form action={formAction} className="flex flex-col gap-3">
-      <input type="hidden" name="logged_on" defaultValue={defaults.loggedOn} />
       <input type="hidden" name="idempotency_key" value={idempotencyKey} />
 
       {topError && (
-        <p className="text-xs text-red-600 dark:text-red-400">{topError}</p>
+        <p role="alert" className="text-xs text-red-600 dark:text-red-400">
+          {topError}
+        </p>
       )}
 
-      {/* Day — small, one-line */}
-      <div className="flex items-center gap-2">
+      {/* Day — the native field plus an unambiguous label. */}
+      <div className="flex flex-wrap items-center gap-2">
         <label htmlFor="quick-logged_on" className="sr-only">
           Day
         </label>
@@ -137,10 +176,14 @@ export function QuickLogForm({ pillars, defaults }: QuickLogFormProps) {
           id="quick-logged_on"
           name="logged_on"
           type="date"
-          ref={dayRef}
-          defaultValue={defaults.loggedOn}
+          required
+          value={day}
+          onChange={(event) => setDay(event.target.value)}
           className="rounded-md border border-zinc-300 bg-white px-2 py-1 text-xs text-zinc-900 outline-none focus:border-zinc-500 focus-visible:ring-1 focus-visible:ring-zinc-400 focus-visible:ring-offset-1 focus-visible:ring-offset-white dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-50 dark:focus:border-zinc-400 dark:focus-visible:ring-zinc-500 dark:focus-visible:ring-offset-zinc-950 sm:max-w-[10rem]"
         />
+        <span className="text-xs text-zinc-500 dark:text-zinc-400">
+          {formatHumanDay(day)}
+        </span>
       </div>
 
       {/* Body — the only thing that is truly required */}
@@ -151,7 +194,6 @@ export function QuickLogForm({ pillars, defaults }: QuickLogFormProps) {
         <textarea
           id="quick-body"
           name="body"
-          ref={bodyRef}
           rows={4}
           maxLength={20_000}
           required
@@ -205,31 +247,29 @@ export function QuickLogForm({ pillars, defaults }: QuickLogFormProps) {
         >
           Full form
         </Link>
+        <span
+          role="status"
+          aria-live="polite"
+          className="text-[10px] text-zinc-500 dark:text-zinc-400"
+        >
+          {pending ? "Keep this page open." : ""}
+        </span>
       </div>
     </form>
   );
 }
 
 // ---------------------------------------------------------------------------
-// The Server Action wrapper — calls the full createLog action but discards
-// server-rendered form errors for the quick path. On success createLog
-// redirects; the framework converts that into a form-reset and the page
-// navigates away, which is the correct UX: the user wrote it, they're there.
+// The Server Action wrapper. A successful createLog throws Next's redirect,
+// which the framework turns into a navigation; the old catch swallowed that
+// throw, so the panel stayed open as if nothing had been saved.
 // ---------------------------------------------------------------------------
 
 async function quickLogAction(
   _prev: LogFormState,
   formData: FormData,
 ): Promise<LogFormState> {
-  try {
-    const result = await createLog(EMPTY_LOG_FORM_STATE, formData);
-    // createLog redirects on success, so we only reach here on error.
-    return result;
-  } catch {
-    // A redirect thrown by createLog on success — the framework catches it and
-    // the page navigates. Return a dummy "ok" state so useActionState is happy.
-    return { errors: {} };
-  }
+  return createLog(EMPTY_LOG_FORM_STATE, formData);
 }
 
 function localToday(): string {

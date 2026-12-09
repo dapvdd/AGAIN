@@ -1,25 +1,45 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRef, useState, type FormEvent } from "react";
+import { useSearchParams } from "next/navigation";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { signInErrorMessage } from "@/lib/auth-messages";
 import { safeNextPath } from "@/lib/redirect";
 
 type Mode = "signin" | "signup";
 
 export function LoginForm() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const [mode, setMode] = useState<Mode>("signin");
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
+  // A ref, not just the `pending` state: two submit events can fire before a
+  // re-render has disabled the button.
+  const inFlight = useRef(false);
+
   const next = searchParams.get("next") ?? "/app";
   const redirectTo = safeNextPath(next);
 
+  /**
+   * A full document navigation, not router.replace(). The browser client writes
+   * the session cookies synchronously, but the App Router's client navigation
+   * can race the cookie write (and the router.refresh() that used to follow it
+   * cancelled the replace outright): the proxy then saw no session and bounced
+   * back to /login with no message. A real request after the cookies exist has
+   * no such race.
+   */
+  function hardNavigate(to: string) {
+    window.location.assign(to);
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (inFlight.current) {
+      return;
+    }
+    inFlight.current = true;
     setError(null);
     setInfo(null);
     setPending(true);
@@ -37,11 +57,12 @@ export function LoginForm() {
           password,
         });
         if (signUpError) {
-          throw signUpError;
+          console.error("Sign-up failed:", signUpError.message);
+          setError(signInErrorMessage(signUpError));
+          return;
         }
         if (data.session) {
-          router.replace(redirectTo);
-          router.refresh();
+          hardNavigate(redirectTo);
           return;
         }
         setInfo(
@@ -56,16 +77,17 @@ export function LoginForm() {
         password,
       });
       if (signInError) {
-        throw signInError;
+        console.error("Sign-in failed:", signInError.message);
+        setError(signInErrorMessage(signInError));
+        return;
       }
 
-      router.replace(redirectTo);
-      router.refresh();
+      hardNavigate(redirectTo);
     } catch (err) {
-      const message =
-        err instanceof Error ? err.message : "Something went wrong.";
-      setError(message);
+      console.error("Sign-in request failed:", err);
+      setError(signInErrorMessage(err instanceof Error ? err : null));
     } finally {
+      inFlight.current = false;
       setPending(false);
     }
   }
@@ -116,16 +138,21 @@ export function LoginForm() {
         />
       </div>
 
-      {error && (
-        <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
-      )}
-      {info && (
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">{info}</p>
-      )}
+      <div aria-live="assertive">
+        {error && (
+          <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+            {error}
+          </p>
+        )}
+        {info && (
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">{info}</p>
+        )}
+      </div>
 
       <button
         type="submit"
         disabled={pending}
+        aria-busy={pending}
         className="mt-2 rounded-md bg-zinc-900 px-4 py-2.5 text-sm font-medium text-zinc-50 transition-colors hover:bg-zinc-800 disabled:opacity-60 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200"
       >
         {pending
