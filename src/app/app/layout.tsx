@@ -24,8 +24,9 @@ export default async function AppLayout({
       <header className="relative mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-x-3 gap-y-4 px-6 py-6 sm:gap-x-4 sm:px-8">
         <Link
           href="/"
-          className="text-sm font-semibold uppercase tracking-[0.3em] text-zinc-500 transition-colors hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+          className="flex items-center gap-2.5 text-sm font-semibold uppercase tracking-[0.3em] text-zinc-500 transition-colors hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
         >
+          <span aria-hidden="true" className="h-2 w-2 rounded-full bg-accent" />
           Again
         </Link>
         <div className="flex w-full items-center justify-between gap-4 sm:w-auto sm:justify-end sm:gap-3">
