@@ -10,7 +10,7 @@
  */
 export default function HistoryLoading() {
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-6 py-12 sm:px-8">
+    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-6 py-12 sm:px-8">
       <header className="flex flex-wrap items-end justify-between gap-4 pb-8">
         <div>
           <p className="text-xs uppercase tracking-[0.25em] text-zinc-500 dark:text-zinc-400">

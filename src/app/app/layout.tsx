@@ -21,7 +21,7 @@ export default async function AppLayout({
           was the one item this row could not afford, and the sections already
           say who you are; below `sm` the row still wraps rather than squeezing
           the wordmark off the edge. */}
-      <header className="relative mx-auto flex w-full max-w-4xl flex-wrap items-center justify-between gap-x-3 gap-y-4 px-6 py-6 sm:gap-x-4 sm:px-8">
+      <header className="relative mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-x-3 gap-y-4 px-6 py-6 sm:gap-x-4 sm:px-8">
         <Link
           href="/"
           className="text-sm font-semibold uppercase tracking-[0.3em] text-zinc-500 transition-colors hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"

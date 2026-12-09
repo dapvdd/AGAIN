@@ -10,6 +10,7 @@ import {
   type LogFormState,
 } from "@/lib/log-input";
 import type { Category, Pillar } from "@/lib/types";
+import { pillarDotClass } from "@/lib/pillars";
 
 export interface LogFormDefaults {
   /** null on a new entry: the day is filled in from the browser's calendar. */
@@ -43,7 +44,7 @@ const labelClass = "text-xs uppercase tracking-widest text-zinc-500 dark:text-zi
 const hintClass = "text-xs text-zinc-500 dark:text-zinc-400";
 
 const choiceClass =
-  "block cursor-pointer rounded-full border border-zinc-300 px-3 py-1.5 text-xs uppercase tracking-widest text-zinc-500 transition-colors select-none hover:border-zinc-400 peer-checked:border-zinc-900 peer-checked:text-zinc-900 peer-focus-visible:ring-2 peer-focus-visible:ring-zinc-400 peer-focus-visible:ring-offset-2 peer-focus-visible:outline-none dark:border-zinc-700 dark:text-zinc-400 dark:hover:border-zinc-600 dark:peer-checked:border-zinc-100 dark:peer-checked:text-zinc-50 dark:peer-focus-visible:ring-offset-zinc-950";
+  "inline-flex cursor-pointer items-center gap-2 rounded-full border border-zinc-300 px-3 py-1.5 text-xs uppercase tracking-widest text-zinc-500 transition-colors select-none hover:border-zinc-400 peer-checked:border-accent peer-checked:text-zinc-900 peer-focus-visible:ring-2 peer-focus-visible:ring-zinc-400 peer-focus-visible:ring-offset-2 peer-focus-visible:outline-none dark:border-zinc-700 dark:text-zinc-400 dark:hover:border-zinc-600 dark:peer-checked:border-accent dark:peer-checked:text-zinc-50 dark:peer-focus-visible:ring-offset-zinc-950";
 
 export function LogForm({
   action,
@@ -138,7 +139,13 @@ export function LogForm({
                 defaultChecked={defaults?.pillar === pillar.key}
                 className="peer sr-only"
               />
-              <span className={choiceClass}>{pillar.label}</span>
+              <span className={choiceClass}>
+                <span
+                  aria-hidden="true"
+                  className={`h-1.5 w-1.5 rounded-full ${pillarDotClass(pillar.key)}`}
+                />
+                {pillar.label}
+              </span>
             </label>
           ))}
         </div>

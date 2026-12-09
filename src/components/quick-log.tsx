@@ -15,6 +15,7 @@ import {
   type LogFormState,
 } from "@/lib/log-input";
 import type { Pillar } from "@/lib/types";
+import { pillarDotClass } from "@/lib/pillars";
 
 /**
  * Minimal log capture — designed for the case where you just want to write
@@ -155,7 +156,7 @@ export function QuickLogForm({ pillars, defaults }: QuickLogFormProps) {
   const [day, setDay] = useState(defaults.loggedOn);
 
   const choiceClass =
-    "cursor-pointer rounded-full border border-zinc-300 px-2 py-0.5 text-[10px] uppercase tracking-widest transition-colors select-none hover:border-zinc-400 peer-checked:border-zinc-900 peer-checked:text-zinc-900 peer-focus-visible:ring-2 peer-focus-visible:ring-zinc-400 peer-focus-visible:ring-offset-1 peer-focus-visible:outline-none dark:border-zinc-700 dark:text-zinc-400 dark:hover:border-zinc-600 dark:peer-checked:border-zinc-100 dark:peer-checked:text-zinc-50 dark:peer-focus-visible:ring-zinc-500 dark:peer-focus-visible:ring-offset-zinc-950";
+    "inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-zinc-300 px-2 py-0.5 text-[10px] uppercase tracking-widest transition-colors select-none hover:border-zinc-400 peer-checked:border-accent peer-checked:text-zinc-900 peer-focus-visible:ring-2 peer-focus-visible:ring-zinc-400 peer-focus-visible:ring-offset-1 peer-focus-visible:outline-none dark:border-zinc-700 dark:text-zinc-400 dark:hover:border-zinc-600 dark:peer-checked:border-accent dark:peer-checked:text-zinc-50 dark:peer-focus-visible:ring-zinc-500 dark:peer-focus-visible:ring-offset-zinc-950";
 
   return (
     <form action={formAction} className="flex flex-col gap-3">
@@ -225,7 +226,13 @@ export function QuickLogForm({ pillars, defaults }: QuickLogFormProps) {
                 defaultChecked={defaults.pillar === p.key}
                 className="peer sr-only"
               />
-              <span className={choiceClass}>{p.key}</span>
+              <span className={choiceClass}>
+                <span
+                  aria-hidden="true"
+                  className={`h-1.5 w-1.5 rounded-full ${pillarDotClass(p.key)}`}
+                />
+                {p.key}
+              </span>
             </label>
           ))}
         </div>

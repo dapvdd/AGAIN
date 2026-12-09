@@ -1,4 +1,4 @@
-import { PILLARS } from "@/lib/pillars";
+import { PILLARS, pillarDotClass } from "@/lib/pillars";
 
 export function PillarList() {
   return (
@@ -6,8 +6,12 @@ export function PillarList() {
       {PILLARS.map((pillar) => (
         <li
           key={pillar}
-          className="text-sm font-medium uppercase tracking-widest text-zinc-600 dark:text-zinc-400"
+          className="flex items-center gap-2 text-sm font-medium uppercase tracking-widest text-zinc-600 dark:text-zinc-400"
         >
+          <span
+            aria-hidden="true"
+            className={`h-2 w-2 rounded-full ${pillarDotClass(pillar)}`}
+          />
           {pillar}
         </li>
       ))}

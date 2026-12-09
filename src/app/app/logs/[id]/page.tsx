@@ -4,6 +4,7 @@ import { DeleteLog } from "@/components/delete-log";
 import { requireUser } from "@/lib/auth";
 import { getLog } from "@/lib/logs";
 import { formatLoggedOn, formatMoment } from "@/lib/format";
+import { pillarDotClass } from "@/lib/pillars";
 
 export const metadata = { title: "Log" };
 
@@ -25,7 +26,7 @@ export default async function LogPage(props: PageProps<"/app/logs/[id]">) {
   ].filter((label): label is string => Boolean(label));
 
   return (
-    <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-6 py-12 sm:px-8">
+    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-6 py-12 sm:px-8">
       <Link
         href="/app"
         className="text-xs uppercase tracking-widest text-zinc-500 underline-offset-4 hover:underline dark:text-zinc-400"
@@ -34,15 +35,23 @@ export default async function LogPage(props: PageProps<"/app/logs/[id]">) {
       </Link>
 
       <article className="pt-10">
-        <p className="text-xs uppercase tracking-[0.25em] text-zinc-500 dark:text-zinc-400">
-          {[formatLoggedOn(log.logged_on), ...labels].join(" · ")}
+        <p className="flex flex-wrap items-center gap-x-2 text-xs uppercase tracking-[0.25em] text-zinc-500 dark:text-zinc-400">
+          {log.pillar ? (
+            <span
+              aria-hidden="true"
+              className={`h-2 w-2 rounded-full ${pillarDotClass(log.pillar)}`}
+            />
+          ) : null}
+          <span>
+            {[formatLoggedOn(log.logged_on), ...labels].join(" · ")}
+          </span>
         </p>
 
-        <h1 className="mt-4 text-2xl font-medium tracking-tight text-zinc-900 dark:text-zinc-50">
+        <h1 className="mt-4 text-3xl font-medium tracking-tight text-zinc-900 dark:text-zinc-50">
           {log.title ?? formatLoggedOn(log.logged_on)}
         </h1>
 
-        <p className="mt-6 whitespace-pre-wrap text-sm leading-7 text-zinc-700 dark:text-zinc-300">
+        <p className="ruled mt-6 whitespace-pre-wrap px-1 text-sm leading-7 text-zinc-700 dark:text-zinc-300">
           {log.body}
         </p>
 

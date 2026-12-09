@@ -45,13 +45,13 @@ export default async function DashboardPage() {
   const consistency = buildConsistency(counts, today);
 
   return (
-    <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-6 py-12 sm:px-8">
+    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-6 py-12 sm:px-8">
       <header className="flex flex-wrap items-end justify-between gap-4 pb-8">
         <div>
           <p className="text-xs uppercase tracking-[0.25em] text-zinc-500 dark:text-zinc-400">
             Consistency
           </p>
-          <h1 className="mt-4 text-2xl font-medium tracking-tight text-zinc-900 dark:text-zinc-50">
+          <h1 className="mt-4 text-3xl font-medium tracking-tight text-zinc-900 dark:text-zinc-50">
             Keep showing up.
           </h1>
           <p className="mt-3 max-w-md text-sm leading-6 text-zinc-600 dark:text-zinc-400">
@@ -68,87 +68,94 @@ export default async function DashboardPage() {
         </Link>
       </header>
 
-      <section
-        aria-label="Consistency"
-        className="grid grid-cols-2 gap-px border border-zinc-200 bg-zinc-200 sm:grid-cols-4 dark:border-zinc-800 dark:bg-zinc-800"
-      >
-        <Stat label="Current streak" value={consistency.currentStreak} unit="days" />
-        <Stat
-          label="Longest run"
-          value={consistency.longestStreak}
-          unit="days"
-        />
-        <Stat
-          label="Days logged"
-          value={consistency.daysLogged}
-          unit={`of ${consistency.windowDays}`}
-        />
-        <Stat
-          label="This month"
-          value={consistency.thisMonth}
-          unit={
-            consistency.lastMonth === 0
-              ? "entries"
-              : `entries · ${consistency.lastMonth} last month`
-          }
-        />
-      </section>
-
-      <section className="mt-12 border-t border-zinc-200 pt-8 dark:border-zinc-800">
-        <div className="flex flex-wrap items-baseline justify-between gap-4">
+      {/* Totals beside the grid on a desktop: the two belong together, and
+          a full-width row of four identical boxes was the flattest thing on
+          this page. */}
+      <div className="grid gap-12 lg:grid-cols-5 lg:gap-10">
+        <section aria-label="Totals" className="lg:col-span-2">
           <h2 className="text-xs uppercase tracking-[0.25em] text-zinc-500 dark:text-zinc-400">
-            Last {CONSISTENCY_WEEKS} weeks
+            Totals
           </h2>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">
-            {consistency.entriesLogged}{" "}
-            {consistency.entriesLogged === 1 ? "entry" : "entries"} written
-          </p>
-        </div>
+          <div className="mt-4 grid grid-cols-2 gap-px border border-zinc-200 bg-zinc-200 dark:border-zinc-800 dark:bg-zinc-800">
+            <Stat label="Current streak" value={consistency.currentStreak} unit="days" />
+            <Stat
+              label="Longest run"
+              value={consistency.longestStreak}
+              unit="days"
+            />
+            <Stat
+              label="Days logged"
+              value={consistency.daysLogged}
+              unit={`of ${consistency.windowDays}`}
+            />
+            <Stat
+              label="This month"
+              value={consistency.thisMonth}
+              unit={
+                consistency.lastMonth === 0
+                  ? "entries"
+                  : `entries · ${consistency.lastMonth} last month`
+              }
+            />
+          </div>
+        </section>
 
-        {consistency.weeks.length === 0 ? (
-          <p className="mt-6 text-sm leading-7 text-zinc-500 dark:text-zinc-400">
-            Nothing to measure yet.
-          </p>
-        ) : (
-          <div className="mt-6 flex gap-2">
-            <WeekdayGutter />
+        <section className="border-t border-zinc-200 pt-8 lg:col-span-3 lg:border-t-0 lg:pt-0 dark:border-zinc-800">
+          <div className="flex flex-wrap items-baseline justify-between gap-4">
+            <h2 className="text-xs uppercase tracking-[0.25em] text-zinc-500 dark:text-zinc-400">
+              Last {CONSISTENCY_WEEKS} weeks
+            </h2>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              {consistency.entriesLogged}{" "}
+              {consistency.entriesLogged === 1 ? "entry" : "entries"} written
+            </p>
+          </div>
 
-            <div className="min-w-0 flex-1 overflow-x-auto pb-1">
-              <div
-                role="img"
-                aria-label={summary(consistency.daysLogged, consistency.entriesLogged, consistency.windowDays)}
-              >
-                <div className="flex min-w-max gap-1 pb-1">
-                  {consistency.weeks.map((week, index) => (
-                    <span
-                      key={week.start}
-                      className="w-3 shrink-0 text-[10px] uppercase tracking-widest text-zinc-400 dark:text-zinc-600"
-                    >
-                      {monthTick(week, consistency.weeks[index - 1])}
-                    </span>
-                  ))}
-                </div>
+          {consistency.weeks.length === 0 ? (
+            <p className="mt-6 text-sm leading-7 text-zinc-500 dark:text-zinc-400">
+              Nothing to measure yet.
+            </p>
+          ) : (
+            <div className="mt-6 flex gap-2">
+              <WeekdayGutter />
 
-                <div className="flex min-w-max gap-1">
-                  {consistency.weeks.map((week) => (
-                    <div key={week.start} className="flex w-3 shrink-0 flex-col gap-1">
-                      {week.days.map((day) => (
-                        <span
-                          key={day.date}
-                          title={cellTitle(day)}
-                          className={`h-3 w-3 rounded-[2px] ${tone(day)}`}
-                        />
-                      ))}
-                    </div>
-                  ))}
+              <div className="min-w-0 flex-1 overflow-x-auto pb-1">
+                <div
+                  role="img"
+                  aria-label={summary(consistency.daysLogged, consistency.entriesLogged, consistency.windowDays)}
+                >
+                  <div className="flex min-w-max gap-1 pb-1">
+                    {consistency.weeks.map((week, index) => (
+                      <span
+                        key={week.start}
+                        className="w-3 shrink-0 text-[10px] uppercase tracking-widest text-zinc-400 dark:text-zinc-600"
+                      >
+                        {monthTick(week, consistency.weeks[index - 1])}
+                      </span>
+                    ))}
+                  </div>
+
+                  <div className="flex min-w-max gap-1">
+                    {consistency.weeks.map((week) => (
+                      <div key={week.start} className="flex w-3 shrink-0 flex-col gap-1">
+                        {week.days.map((day) => (
+                          <span
+                            key={day.date}
+                            title={cellTitle(day)}
+                            className={`h-3 w-3 rounded-[2px] ${tone(day)}`}
+                          />
+                        ))}
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-        )}
+          )}
 
-        <Legend />
-      </section>
+          <Legend />
+        </section>
+      </div>
     </main>
   );
 }
@@ -167,7 +174,7 @@ function Stat({
       <p className="text-[10px] uppercase tracking-[0.2em] text-zinc-500 dark:text-zinc-400">
         {label}
       </p>
-      <p className="mt-3 text-2xl font-medium tracking-tight tabular-nums text-zinc-900 dark:text-zinc-50">
+      <p className="mt-3 text-3xl font-medium tracking-tight tabular-nums text-zinc-900 dark:text-zinc-50">
         {value}
       </p>
       <p className="mt-1 text-[10px] uppercase tracking-widest text-zinc-400 dark:text-zinc-500">
@@ -198,7 +205,7 @@ function Legend() {
   return (
     <div className="mt-6 flex items-center gap-2 text-[10px] uppercase tracking-widest text-zinc-400 dark:text-zinc-500">
       <span>Fewer</span>
-      {["bg-zinc-200 dark:bg-zinc-800", "bg-zinc-300 dark:bg-zinc-700", "bg-zinc-400 dark:bg-zinc-600", "bg-zinc-500 dark:bg-zinc-500", "bg-zinc-700 dark:bg-zinc-300"].map(
+      {["bg-zinc-200 dark:bg-zinc-800", "bg-heat-1", "bg-heat-2", "bg-heat-3", "bg-heat-4"].map(
         (tone) => (
           <span key={tone} className={`h-3 w-3 rounded-[2px] ${tone}`} />
         ),
@@ -209,9 +216,10 @@ function Legend() {
 }
 
 /**
- * The step of grey a square gets. Four is the ceiling: past that the archive
+ * The step of green a square gets. Four is the ceiling: past that the archive
  * is not more consistent, just more talkative, and the darkest tone is
- * already the strongest thing on the page.
+ * already the strongest thing on the page. Zero stays grey — an empty day is
+ * not a failure, so it does not get the accent.
  */
 function tone(day: ConsistencyDay): string {
   if (day.future) {
@@ -220,7 +228,7 @@ function tone(day: ConsistencyDay): string {
     return "bg-transparent";
   }
   if (day.isToday) {
-    return "ring-1 ring-inset ring-zinc-500 dark:ring-zinc-400 " + fill(day.count);
+    return "ring-1 ring-inset ring-accent " + fill(day.count);
   }
   return fill(day.count);
 }
@@ -230,13 +238,13 @@ function fill(count: number): string {
     case 0:
       return "bg-zinc-200 dark:bg-zinc-800";
     case 1:
-      return "bg-zinc-300 dark:bg-zinc-700";
+      return "bg-heat-1";
     case 2:
-      return "bg-zinc-400 dark:bg-zinc-600";
+      return "bg-heat-2";
     case 3:
-      return "bg-zinc-500 dark:bg-zinc-500";
+      return "bg-heat-3";
     default:
-      return "bg-zinc-700 dark:bg-zinc-300";
+      return "bg-heat-4";
   }
 }
 

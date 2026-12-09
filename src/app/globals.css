@@ -1,13 +1,46 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
+  --background: #fafaf8;
   --foreground: #171717;
+  /* One restrained accent: a deep moss green. It marks what is alive in the
+     archive — the active section, a day with writing on it, a pillar's bar —
+     and nothing else. Buttons stay black; the accent never shouts. */
+  --accent: #2e6b4f;
+  --accent-soft: #e7efea;
+  --accent-strong: #1e4a34;
+  /* Heat scale for the consistency grid: pale wash to full accent. */
+  --heat-1: #cfe3d8;
+  --heat-2: #9cc3ac;
+  --heat-3: #5b9a76;
+  --heat-4: #2e6b4f;
+  /* One muted tone per pillar, used only as a small dot or a thin bar. */
+  --pillar-gym: #9a3412;
+  --pillar-build: #a16207;
+  --pillar-study: #1d4ed8;
+  --pillar-pray: #7e22ce;
+  --pillar-reflect: #15803d;
+  --pillar-love: #be123c;
+  --pillar-family: #92400e;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-strong: var(--accent-strong);
+  --color-heat-1: var(--heat-1);
+  --color-heat-2: var(--heat-2);
+  --color-heat-3: var(--heat-3);
+  --color-heat-4: var(--heat-4);
+  --color-pillar-gym: var(--pillar-gym);
+  --color-pillar-build: var(--pillar-build);
+  --color-pillar-study: var(--pillar-study);
+  --color-pillar-pray: var(--pillar-pray);
+  --color-pillar-reflect: var(--pillar-reflect);
+  --color-pillar-love: var(--pillar-love);
+  --color-pillar-family: var(--pillar-family);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
@@ -16,6 +49,21 @@
   :root {
     --background: #0a0a0a;
     --foreground: #ededed;
+    /* Lighter on dark, so the same tokens keep their contrast. */
+    --accent: #8fcea8;
+    --accent-soft: #16241c;
+    --accent-strong: #bfe6cd;
+    --heat-1: #223528;
+    --heat-2: #2f5d43;
+    --heat-3: #4e8a68;
+    --heat-4: #8fcea8;
+    --pillar-gym: #fb923c;
+    --pillar-build: #fbbf24;
+    --pillar-study: #93c5fd;
+    --pillar-pray: #d8b4fe;
+    --pillar-reflect: #86efac;
+    --pillar-love: #fda4af;
+    --pillar-family: #fcd34d;
   }
 }
 
@@ -23,6 +71,33 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+/**
+ * Ruled paper for a single log's body: faint lines every 28px, matching the
+ * body's leading-7, so a long note reads like a page from a notebook rather
+ * than a block of text on blank white.
+ */
+.ruled {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 27px,
+    rgb(0 0 0 / 0.045) 27px,
+    rgb(0 0 0 / 0.045) 28px
+  );
+}
+
+@media (prefers-color-scheme: dark) {
+  .ruled {
+    background-image: repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent 27px,
+      rgb(255 255 255 / 0.06) 27px,
+      rgb(255 255 255 / 0.06) 28px
+    );
+  }
 }
 
 /**

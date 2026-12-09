@@ -53,11 +53,13 @@ export function CategoryManager({
       <CreateCategoryForm />
 
       {categories.length === 0 ? (
-        <p className="mt-10 border-t border-zinc-200 pt-8 text-sm leading-7 text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
-          No categories yet.
-          <br />
-          Name the things you keep coming back to.
-        </p>
+        <div className="mt-10 rounded-xl border border-dashed border-zinc-300 bg-white/70 px-6 py-8 dark:border-zinc-700 dark:bg-zinc-950/60">
+          <p className="text-sm leading-7 text-zinc-500 dark:text-zinc-400">
+            No categories yet.
+            <br />
+            Name the things you keep coming back to.
+          </p>
+        </div>
       ) : (
         <ul className="mt-10 flex flex-col border-t border-zinc-200 dark:border-zinc-800">
           {categories.map((category) => (
@@ -145,11 +147,17 @@ function CategoryRow({ category }: { category: CategorySummary }) {
             onCancel={showName}
           />
         ) : (
-          <div className="min-w-0">
-            <p className="break-words text-sm font-medium text-zinc-900 dark:text-zinc-50">
-              {category.name}
-            </p>
-            <p className={`mt-1 ${labelClass}`}>{usageLabel(category.logCount)}</p>
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span
+              aria-hidden="true"
+              className={`h-2 w-2 shrink-0 rounded-full ${categoryDotClass(category.name)}`}
+            />
+            <div className="min-w-0">
+              <p className="break-words text-sm font-medium text-zinc-900 dark:text-zinc-50">
+                {category.name}
+              </p>
+              <p className={`mt-1 ${labelClass}`}>{usageLabel(category.logCount)}</p>
+            </div>
           </div>
         )}
 
@@ -276,6 +284,30 @@ function ConfirmRemoveButton() {
       {pending ? "Removing…" : "Yes, remove"}
     </button>
   );
+}
+
+/**
+ * A category's colour is derived from its name, so the same name always gets
+ * the same dot and no colour has to be stored or chosen. The palette is the
+ * pillar palette: a category reads as one more small colour in the same
+ * family, not a new system.
+ */
+const CATEGORY_DOTS = [
+  "bg-pillar-gym",
+  "bg-pillar-build",
+  "bg-pillar-study",
+  "bg-pillar-pray",
+  "bg-pillar-reflect",
+  "bg-pillar-love",
+  "bg-pillar-family",
+] as const;
+
+function categoryDotClass(name: string): string {
+  let hash = 0;
+  for (let i = 0; i < name.length; i += 1) {
+    hash = (hash * 31 + name.charCodeAt(i)) >>> 0;
+  }
+  return CATEGORY_DOTS[hash % CATEGORY_DOTS.length];
 }
 
 function usageLabel(logCount: number): string {

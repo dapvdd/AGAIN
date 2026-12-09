@@ -3,6 +3,7 @@ import { requireUser } from "@/lib/auth";
 import { getLogDatesByMonth, getLogsByDate } from "@/lib/logs";
 import { isDateOnly, todayIso } from "@/lib/log-input";
 import { firstLine, formatLoggedOn, singleParam } from "@/lib/format";
+import { pillarDotClass } from "@/lib/pillars";
 import {
   WEEKDAY_LABELS,
   addMonths,
@@ -53,13 +54,13 @@ export default async function HistoryPage(props: PageProps<"/app/history">) {
   const nextMonth = addMonths(month, 1);
 
   return (
-    <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-6 py-12 sm:px-8">
+    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-6 py-12 sm:px-8">
       <header className="flex flex-wrap items-end justify-between gap-4 pb-8">
         <div>
           <p className="text-xs uppercase tracking-[0.25em] text-zinc-500 dark:text-zinc-400">
             History
           </p>
-          <h1 className="mt-4 text-2xl font-medium tracking-tight text-zinc-900 dark:text-zinc-50">
+          <h1 className="mt-4 text-3xl font-medium tracking-tight text-zinc-900 dark:text-zinc-50">
             {monthLabel(month)}
           </h1>
           <p className="mt-3 max-w-md text-sm leading-6 text-zinc-600 dark:text-zinc-400">
@@ -123,7 +124,7 @@ export default async function HistoryPage(props: PageProps<"/app/history">) {
               const isToday = cell.date === today;
 
               const tone = isSelected
-                ? "bg-zinc-900 font-semibold text-zinc-50 dark:bg-zinc-50 dark:text-zinc-900"
+                ? "bg-accent font-semibold text-white dark:text-zinc-950"
                 : cell.inMonth
                   ? "bg-white text-zinc-900 dark:bg-zinc-950 dark:text-zinc-50"
                   : "bg-zinc-50 text-zinc-400 dark:bg-zinc-950/60 dark:text-zinc-700";
@@ -136,8 +137,8 @@ export default async function HistoryPage(props: PageProps<"/app/history">) {
                       <span
                         className={
                           isSelected
-                            ? "h-1 w-1 rounded-full bg-zinc-50 dark:bg-zinc-900"
-                            : "h-1 w-1 rounded-full bg-zinc-900 dark:bg-zinc-100"
+                            ? "h-1 w-1 rounded-full bg-white dark:bg-zinc-950"
+                            : "h-1 w-1 rounded-full bg-accent"
                         }
                       />
                       {count > 1 ? (
@@ -154,7 +155,7 @@ export default async function HistoryPage(props: PageProps<"/app/history">) {
                 "flex min-h-11 flex-col items-center justify-between gap-1 p-2 sm:min-h-16",
                 tone,
                 isToday && !isSelected
-                  ? "ring-1 ring-inset ring-zinc-500 dark:ring-zinc-400"
+                  ? "ring-1 ring-inset ring-accent"
                   : "",
               ]
                 .filter(Boolean)
@@ -205,13 +206,15 @@ export default async function HistoryPage(props: PageProps<"/app/history">) {
         </div>
 
         {dayLogs.length === 0 ? (
-          <p className="mt-4 text-sm leading-7 text-zinc-500 dark:text-zinc-400">
-            No logs.
-            <br />
-            That&apos;s okay.
-            <br />
-            AGAIN.
-          </p>
+          <div className="mt-4 rounded-xl border border-dashed border-zinc-300 bg-white/70 px-6 py-6 dark:border-zinc-700 dark:bg-zinc-950/60">
+            <p className="text-sm leading-7 text-zinc-500 dark:text-zinc-400">
+              No logs.
+              <br />
+              That&apos;s okay.
+              <br />
+              AGAIN.
+            </p>
+          </div>
         ) : (
           <ul className="mt-4 flex flex-col">
             {dayLogs.map((log) => {
@@ -238,8 +241,24 @@ export default async function HistoryPage(props: PageProps<"/app/history">) {
                       </p>
                     ) : null}
                     {labels.length > 0 ? (
-                      <p className="mt-1 text-xs uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
-                        {labels.join(" · ")}
+                      <p className="mt-1 flex flex-wrap items-center gap-x-2 text-xs uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
+                        {log.pillar ? (
+                          <span className="flex items-center gap-1.5">
+                            <span
+                              aria-hidden="true"
+                              className={`h-1.5 w-1.5 rounded-full ${pillarDotClass(log.pillar)}`}
+                            />
+                            {log.pillar}
+                          </span>
+                        ) : null}
+                        {log.categories.length > 0 ? (
+                          <span>
+                            {log.pillar ? "· " : ""}
+                            {log.categories
+                              .map((category) => category.name)
+                              .join(" · ")}
+                          </span>
+                        ) : null}
                       </p>
                     ) : null}
                   </Link>

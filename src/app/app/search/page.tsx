@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { searchLogs } from "@/lib/logs";
 import { firstLine, formatLoggedOn } from "@/lib/format";
+import { pillarDotClass } from "@/lib/pillars";
 import {
   SEARCH_QUERY_MAX_LENGTH,
   normalizeSearchQuery,
@@ -30,12 +31,12 @@ export default async function SearchPage(props: PageProps<"/app/search">) {
   const results = query === null ? null : await searchLogs(query);
 
   return (
-    <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-6 py-12 sm:px-8">
+    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-6 py-12 sm:px-8">
       <header className="pb-8">
         <p className="text-xs uppercase tracking-[0.25em] text-zinc-500 dark:text-zinc-400">
           Search
         </p>
-        <h1 className="mt-4 text-2xl font-medium tracking-tight text-zinc-900 dark:text-zinc-50">
+        <h1 className="mt-4 text-3xl font-medium tracking-tight text-zinc-900 dark:text-zinc-50">
           Find it again.
         </h1>
         <p className="mt-3 max-w-md text-sm leading-6 text-zinc-600 dark:text-zinc-400">
@@ -74,18 +75,22 @@ export default async function SearchPage(props: PageProps<"/app/search">) {
 
       <section className="mt-10 border-t border-zinc-200 pt-8 dark:border-zinc-800">
         {results === null ? (
-          <p className="text-sm leading-7 text-zinc-500 dark:text-zinc-400">
-            Search your own words.
-            <br />
-            Titles and notes, from every day you have kept.
-          </p>
+          <div className="rounded-xl border border-dashed border-zinc-300 bg-white/70 px-6 py-8 dark:border-zinc-700 dark:bg-zinc-950/60">
+            <p className="text-sm leading-7 text-zinc-500 dark:text-zinc-400">
+              Search your own words.
+              <br />
+              Titles and notes, from every day you have kept.
+            </p>
+          </div>
         ) : results.logs.length === 0 ? (
-          <p className="text-sm leading-7 text-zinc-500 dark:text-zinc-400">
-            Nothing matched{" "}
-            <span className="text-zinc-900 dark:text-zinc-50">{query}</span>.
-            <br />
-            Try fewer words.
-          </p>
+          <div className="rounded-xl border border-dashed border-zinc-300 bg-white/70 px-6 py-8 dark:border-zinc-700 dark:bg-zinc-950/60">
+            <p className="text-sm leading-7 text-zinc-500 dark:text-zinc-400">
+              Nothing matched{" "}
+              <span className="text-zinc-900 dark:text-zinc-50">{query}</span>.
+              <br />
+              Try fewer words.
+            </p>
+          </div>
         ) : (
           <>
             <div className="flex flex-wrap items-baseline justify-between gap-4">
@@ -130,8 +135,24 @@ export default async function SearchPage(props: PageProps<"/app/search">) {
                           </p>
                         ) : null}
                         {labels.length > 0 ? (
-                          <p className="mt-2 text-xs uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
-                            {labels.join(" · ")}
+                          <p className="mt-2 flex flex-wrap items-center gap-x-2 text-xs uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
+                            {log.pillar ? (
+                              <span className="flex items-center gap-1.5">
+                                <span
+                                  aria-hidden="true"
+                                  className={`h-1.5 w-1.5 rounded-full ${pillarDotClass(log.pillar)}`}
+                                />
+                                {log.pillar}
+                              </span>
+                            ) : null}
+                            {log.categories.length > 0 ? (
+                              <span>
+                                {log.pillar ? "· " : ""}
+                                {log.categories
+                                  .map((category) => category.name)
+                                  .join(" · ")}
+                              </span>
+                            ) : null}
                           </p>
                         ) : null}
                       </div>

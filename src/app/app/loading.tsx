@@ -2,16 +2,16 @@
  * Loading state for the main logs list view (/app).
  *
  * Matches the layout of AppPage:
- * - max-w-3xl centered container
+ * - max-w-5xl centered container
  * - "Logs" header and "Add log" button placeholder
  * - Pillar filter pills placeholder
  * - Quiet list row skeletons with date gutter and body lines
  */
 export default function LogsLoading() {
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-6 py-12 sm:px-8">
+    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-6 py-12 sm:px-8">
       <header className="flex flex-wrap items-center justify-between gap-4 pb-8">
-        <h1 className="text-2xl font-medium tracking-tight text-zinc-900 dark:text-zinc-50">
+        <h1 className="text-3xl font-medium tracking-tight text-zinc-900 dark:text-zinc-50">
           Logs
         </h1>
         <div

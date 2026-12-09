@@ -16,7 +16,7 @@ const idleClass =
   "text-xs uppercase tracking-widest text-zinc-500 underline-offset-4 hover:text-zinc-900 hover:underline dark:text-zinc-400 dark:hover:text-zinc-100";
 
 const activeClass =
-  "text-xs uppercase tracking-widest text-zinc-900 underline underline-offset-4 dark:text-zinc-50";
+  "text-xs uppercase tracking-widest text-accent underline underline-offset-4 decoration-accent";
 
 /**
  * The ways into the archive: by time, by calendar, by words, and measured —

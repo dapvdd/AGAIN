@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { getPillars, getRecentLogs, RECENT_LOGS_LIMIT } from "@/lib/logs";
 import { firstLine, formatLoggedOn, singleParam } from "@/lib/format";
+import { pillarDotClass } from "@/lib/pillars";
 
 export const metadata = { title: "Logs" };
 
@@ -43,10 +44,10 @@ export default async function AppPage(props: PageProps<"/app">) {
     : null;
 
   return (
-    <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-6 py-12 sm:px-8">
+    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-6 py-12 sm:px-8">
       <header className="flex flex-wrap items-center justify-between gap-4 pb-8">
         <div>
-          <h1 className="text-2xl font-medium tracking-tight text-zinc-900 dark:text-zinc-50">
+          <h1 className="text-3xl font-medium tracking-tight text-zinc-900 dark:text-zinc-50">
             Logs
           </h1>
           <p className="mt-3 max-w-md text-sm leading-6 text-zinc-600 dark:text-zinc-400">
@@ -80,14 +81,18 @@ export default async function AppPage(props: PageProps<"/app">) {
             className={pillClass(pillarFilter === pillar.key)}
             aria-current={pillarFilter === pillar.key ? "page" : undefined}
           >
+            <span
+              aria-hidden="true"
+              className={`h-1.5 w-1.5 rounded-full ${pillarDotClass(pillar.key)}`}
+            />
             {pillar.label}
           </Link>
         ))}
       </nav>
 
       {logs.length === 0 ? (
-        <section className="border-t border-zinc-200 pt-10 dark:border-zinc-800">
-          <h2 className="text-sm font-medium text-zinc-900 dark:text-zinc-50">
+        <section className="rounded-xl border border-dashed border-zinc-300 bg-white/70 px-6 py-10 sm:px-10 dark:border-zinc-700 dark:bg-zinc-950/60">
+          <h2 className="text-lg font-medium text-zinc-900 dark:text-zinc-50">
             {activePillar
               ? `No ${activePillar.label.toLowerCase()} logs yet.`
               : "Nothing logged yet."}
@@ -98,7 +103,7 @@ export default async function AppPage(props: PageProps<"/app">) {
           </p>
           <Link
             href="/app/logs/new"
-            className="mt-6 inline-block text-xs uppercase tracking-widest text-zinc-900 underline underline-offset-4 dark:text-zinc-50"
+            className="mt-6 inline-block rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-zinc-50 transition-colors hover:bg-zinc-800 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200"
           >
             Write the first log
           </Link>
@@ -133,8 +138,24 @@ export default async function AppPage(props: PageProps<"/app">) {
                       </p>
                     ) : null}
                     {labels.length > 0 ? (
-                      <p className="mt-2 text-xs uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
-                        {labels.join(" · ")}
+                      <p className="mt-2 flex flex-wrap items-center gap-x-2 text-xs uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
+                        {log.pillar ? (
+                          <span className="flex items-center gap-1.5">
+                            <span
+                              aria-hidden="true"
+                              className={`h-1.5 w-1.5 rounded-full ${pillarDotClass(log.pillar)}`}
+                            />
+                            {log.pillar}
+                          </span>
+                        ) : null}
+                        {log.categories.length > 0 ? (
+                          <span>
+                            {log.pillar ? "· " : ""}
+                            {log.categories
+                              .map((category) => category.name)
+                              .join(" · ")}
+                          </span>
+                        ) : null}
                       </p>
                     ) : null}
                   </div>
@@ -150,7 +171,7 @@ export default async function AppPage(props: PageProps<"/app">) {
 
 function pillClass(isActive: boolean): string {
   const base =
-    "rounded-full border px-3 py-1.5 text-xs uppercase tracking-widest transition-colors";
+    "inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs uppercase tracking-widest transition-colors";
   const active =
     "border-zinc-900 bg-zinc-900 text-zinc-50 dark:border-zinc-50 dark:bg-zinc-50 dark:text-zinc-900";
   const inactive =
