@@ -69,7 +69,13 @@ export interface LogInput {
   title: string;
   body: string;
   categoryIds: string[];
-  newCategory: string;
+  /**
+   * Names typed into the form (or queued by Copilot) that do not match an
+   * existing category yet. Each is created on save, in order, by the same
+   * inline-creation path — the form used to carry only one, so a draft that
+   * suggested three could only ever apply the first.
+   */
+  newCategories: string[];
   /**
    * Client-supplied idempotency key. When present, a duplicate submission with
    * the same key is handled as a no-op rather than an error. Only set on
@@ -124,8 +130,11 @@ export function validateLogInput(
     errors.body = `Keep the note under ${BODY_MAX_LENGTH} characters.`;
   }
 
-  if (input.newCategory.length > CATEGORY_NAME_MAX_LENGTH) {
-    errors.categories = `Keep a category name under ${CATEGORY_NAME_MAX_LENGTH} characters.`;
+  for (const name of input.newCategories) {
+    if (name.length > CATEGORY_NAME_MAX_LENGTH) {
+      errors.categories = `Keep a category name under ${CATEGORY_NAME_MAX_LENGTH} characters.`;
+      break;
+    }
   }
 
   if (input.categoryIds.some((id) => !isUuid(id))) {

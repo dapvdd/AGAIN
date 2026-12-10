@@ -22,6 +22,7 @@ import {
   CATEGORY_NAME_MAX_LENGTH,
   TITLE_MAX_LENGTH,
 } from "@/lib/log-input";
+import type { Category } from "@/lib/types";
 
 export const COPILOT_MODEL = "gemini-3.5-flash-lite";
 
@@ -188,6 +189,67 @@ export function buildCopilotPrompt(input: CopilotDraftInput): string {
     "Reply with JSON ONLY, in exactly this shape:",
     '{"draft": "...", "title": "...", "pillar": "...", "categories": ["..."], "questions": ["..."]}',
   ].join("\n");
+}
+
+export interface SuggestedCategoryPlan {
+  /** Ids of existing categories to select. */
+  selectIds: string[];
+  /** Names with no match, to queue for creation when the log is saved. */
+  createNames: string[];
+}
+
+/**
+ * Resolves the model's suggested categories against what the form already
+ * has. At most three suggestions are applied — the model is asked for three,
+ * and anything past that is dropped. Each one either selects an existing
+ * category or is queued to be created on save; none is silently dropped.
+ *
+ * A name already selected, already queued, or already typed in the
+ * new-category box is skipped rather than applied twice. Matching is
+ * case-insensitive: the database's uniqueness index is on lower(name), so
+ * "Routine" and "routine" are the same label.
+ */
+export function resolveSuggestedCategories(
+  suggested: string[],
+  categories: Category[],
+  selectedIds: string[],
+  pendingNew: string[],
+  typedNew: string,
+): SuggestedCategoryPlan {
+  const selectIds: string[] = [];
+  const createNames: string[] = [];
+  const seen = new Set<string>();
+
+  for (const raw of suggested.slice(0, 3)) {
+    const name = raw.trim();
+    if (name === "") {
+      continue;
+    }
+    const key = name.toLowerCase();
+    if (seen.has(key)) {
+      continue;
+    }
+    seen.add(key);
+
+    const existing = categories.find(
+      (category) => category.name.toLowerCase() === key,
+    );
+    if (existing !== undefined) {
+      if (!selectedIds.includes(existing.id)) {
+        selectIds.push(existing.id);
+      }
+      continue;
+    }
+    if (
+      pendingNew.some((pending) => pending.toLowerCase() === key) ||
+      typedNew.trim().toLowerCase() === key
+    ) {
+      continue;
+    }
+    createNames.push(name);
+  }
+
+  return { selectIds, createNames };
 }
 
 function cleanStringList(value: unknown, maxItems: number): string[] {

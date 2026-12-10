@@ -130,6 +130,11 @@ Plain UI copy in English, like the rest of the app.
   the notes are short. Nothing is filled in and nothing is saved until the
   writer presses "Use this draft", and the log is written only when they
   press Save. "Rewrite" asks again; "Dismiss" closes the panel.
+- **All suggested categories apply.** "Use this draft" selects every
+  suggested category that already exists and queues the rest to be created
+  when the log is saved (marked "new" in the panel) — nothing is silently
+  dropped. The save creates them through the same inline-creation path as a
+  typed new category.
 - **Server-side only.** The route is `POST /api/copilot/draft`
   (`src/app/api/copilot/draft/route.ts`), authenticated like `/api/export`
   (401 when signed out). The model is `gemini-3.5-flash-lite`, called with

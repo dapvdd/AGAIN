@@ -15,6 +15,7 @@ import {
   buildCopilotPrompt,
   extractCopilotDraft,
   requestCopilotDraft,
+  resolveSuggestedCategories,
   validateCopilotInput,
 } from "@/lib/copilot";
 
@@ -304,5 +305,106 @@ describe("requestCopilotDraft", () => {
     await expect(
       requestCopilotDraft({ notes: SHORT_NOTES }, fetchImpl as never),
     ).rejects.toBeInstanceOf(CopilotBadResponseError);
+  });
+});
+
+describe("resolveSuggestedCategories", () => {
+  const existing = [
+    {
+      id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      user_id: "user-1",
+      name: "routine",
+      created_at: "2026-01-01T00:00:00Z",
+      updated_at: "2026-01-01T00:00:00Z",
+    },
+    {
+      id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      user_id: "user-1",
+      name: "discipline",
+      created_at: "2026-01-01T00:00:00Z",
+      updated_at: "2026-01-01T00:00:00Z",
+    },
+  ];
+
+  it("selects all three when every suggestion already exists", () => {
+    const plan = resolveSuggestedCategories(
+      ["routine", "discipline", "recovery"],
+      existing,
+      [],
+      [],
+      "",
+    );
+    expect(plan.selectIds).toEqual([
+      "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+    ]);
+    expect(plan.createNames).toEqual(["recovery"]);
+  });
+
+  it("queues all three for creation when none exists yet", () => {
+    const plan = resolveSuggestedCategories(
+      ["routine", "discipline", "recovery"],
+      [],
+      [],
+      [],
+      "",
+    );
+    expect(plan.selectIds).toEqual([]);
+    expect(plan.createNames).toEqual(["routine", "discipline", "recovery"]);
+  });
+
+  it("matches case-insensitively and applies each name once", () => {
+    const plan = resolveSuggestedCategories(
+      ["Routine", "ROUTINE", "Discipline"],
+      existing,
+      [],
+      [],
+      "",
+    );
+    expect(plan.selectIds).toEqual([
+      "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+    ]);
+    expect(plan.createNames).toEqual([]);
+  });
+
+  it("does not re-select a category the writer already picked", () => {
+    const plan = resolveSuggestedCategories(
+      ["routine", "recovery"],
+      existing,
+      ["aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"],
+      [],
+      "",
+    );
+    expect(plan.selectIds).toEqual([]);
+    expect(plan.createNames).toEqual(["recovery"]);
+  });
+
+  it("does not queue a name already queued or already typed", () => {
+    const plan = resolveSuggestedCategories(
+      ["recovery", "focus", "calm"],
+      existing,
+      [],
+      ["recovery"],
+      "focus",
+    );
+    expect(plan.selectIds).toEqual([]);
+    expect(plan.createNames).toEqual(["calm"]);
+  });
+
+  it("takes only the first three suggestions when the model returns more", () => {
+    const plan = resolveSuggestedCategories(
+      ["one", "two", "three", "four"],
+      [],
+      [],
+      [],
+      "",
+    );
+    expect(plan.createNames).toEqual(["one", "two", "three"]);
+  });
+
+  it("ignores blank suggestions", () => {
+    const plan = resolveSuggestedCategories(["  ", "recovery"], [], [], [], "");
+    expect(plan.createNames).toEqual(["recovery"]);
   });
 });

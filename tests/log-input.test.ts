@@ -19,7 +19,7 @@ function input(overrides: Partial<LogInput> = {}): LogInput {
     title: "Push day",
     body: "Bench 5x5, then accessories.",
     categoryIds: [],
-    newCategory: "",
+    newCategories: [],
     ...overrides,
   };
 }
@@ -160,7 +160,7 @@ describe("validateLogInput", () => {
 
   it("accepts a new category name of exactly the maximum length", () => {
     const errors = validateLogInput(
-      input({ newCategory: "n".repeat(CATEGORY_NAME_MAX_LENGTH) }),
+      input({ newCategories: ["n".repeat(CATEGORY_NAME_MAX_LENGTH)] }),
       PILLARS,
     );
     expect(errors.categories).toBeUndefined();
@@ -168,7 +168,30 @@ describe("validateLogInput", () => {
 
   it("rejects a new category name past the maximum length", () => {
     const errors = validateLogInput(
-      input({ newCategory: "n".repeat(CATEGORY_NAME_MAX_LENGTH + 1) }),
+      input({ newCategories: ["n".repeat(CATEGORY_NAME_MAX_LENGTH + 1)] }),
+      PILLARS,
+    );
+    expect(errors.categories).toBe(
+      `Keep a category name under ${CATEGORY_NAME_MAX_LENGTH} characters.`,
+    );
+  });
+
+  it("accepts several new category names at once", () => {
+    const errors = validateLogInput(
+      input({ newCategories: ["routine", "discipline", "recovery"] }),
+      PILLARS,
+    );
+    expect(errors.categories).toBeUndefined();
+  });
+
+  it("rejects the batch when any one new name is past the maximum length", () => {
+    const errors = validateLogInput(
+      input({
+        newCategories: [
+          "routine",
+          "n".repeat(CATEGORY_NAME_MAX_LENGTH + 1),
+        ],
+      }),
       PILLARS,
     );
     expect(errors.categories).toBe(

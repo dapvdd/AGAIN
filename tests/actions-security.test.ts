@@ -343,6 +343,35 @@ describe("createLog", () => {
     ]);
   });
 
+  it("creates every new category the form carries, not just the first", async () => {
+    const fake = useFake({
+      "select:pillars": PILLAR_RESPONSE,
+      "insert:categories": { data: [{ id: CATEGORY_A }] },
+      "select:categories": { data: [{ id: CATEGORY_A }] },
+      "insert:logs": { data: [{ id: LOG_ID }] },
+      "insert:log_categories": { data: null, error: null },
+    });
+
+    await expect(
+      createLog(
+        EMPTY_LOG_FORM_STATE,
+        form({
+          logged_on: "2026-06-15",
+          title: "Title",
+          body: "Body.",
+          new_category: ["tag-one", "tag-two"],
+        }),
+      ),
+    ).rejects.toThrow(`NEXT_REDIRECT:/app/logs/${LOG_ID}`);
+
+    // Both names reach inline creation: the form used to carry one
+    // new_category value, so a draft suggesting three could only ever
+    // apply the first and silently drop the rest.
+    expect(
+      fake.callsTo("categories", "insert").map((call) => call.payload),
+    ).toEqual([{ name: "tag-one" }, { name: "tag-two" }]);
+  });
+
   it("removes a new log again when its categories cannot be attached", async () => {
     const fake = useFake({
       "select:pillars": PILLAR_RESPONSE,

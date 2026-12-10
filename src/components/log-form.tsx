@@ -12,6 +12,7 @@ import {
 import type { Category, Pillar } from "@/lib/types";
 import { pillarDotClass } from "@/lib/pillars";
 import type { CopilotDraft } from "@/lib/copilot";
+import { resolveSuggestedCategories } from "@/lib/copilot";
 
 export interface LogFormDefaults {
   /** null on a new entry: the day is filled in from the browser's calendar. */
@@ -80,6 +81,10 @@ export function LogForm({
     defaults?.categoryIds ?? [],
   );
   const [newCategory, setNewCategory] = useState("");
+  // Names Copilot queued for creation on save. The typed box above stays a
+  // single name the writer typed themselves; this queue is how a draft that
+  // suggests several new labels can apply all of them instead of one.
+  const [pendingCategories, setPendingCategories] = useState<string[]>([]);
 
   // Copilot: a writing helper, not an author. It only ever proposes — the
   // draft reaches the form when the writer presses "Use this draft", and the
@@ -153,28 +158,21 @@ export function LogForm({
     if (draft.pillar !== "") {
       setPillar(draft.pillar);
     }
-    const matchedIds: string[] = [];
-    const unmatched: string[] = [];
-    for (const name of draft.categories) {
-      const existing = categories.find(
-        (category) => category.name.toLowerCase() === name.toLowerCase(),
-      );
-      if (existing !== undefined) {
-        if (!selectedCategoryIds.includes(existing.id)) {
-          matchedIds.push(existing.id);
-        }
-      } else {
-        unmatched.push(name);
-      }
+    // Every suggestion lands somewhere: an existing category is selected,
+    // a new name is queued to be created when the log is saved. Nothing is
+    // dropped because the form used to carry only one new name.
+    const plan = resolveSuggestedCategories(
+      draft.categories,
+      categories,
+      selectedCategoryIds,
+      pendingCategories,
+      newCategory,
+    );
+    if (plan.selectIds.length > 0) {
+      setSelectedCategoryIds((previous) => [...previous, ...plan.selectIds]);
     }
-    if (matchedIds.length > 0) {
-      setSelectedCategoryIds((previous) => [...previous, ...matchedIds]);
-    }
-    // The form creates one new category per save, so only the first
-    // unmatched suggestion can ride along — the rest stay visible in the
-    // panel until it is dismissed.
-    if (unmatched.length > 0 && newCategory.trim() === "") {
-      setNewCategory(unmatched[0]);
+    if (plan.createNames.length > 0) {
+      setPendingCategories((previous) => [...previous, ...plan.createNames]);
     }
     setDraft(null);
     setCopilotStatus("idle");
@@ -321,6 +319,37 @@ export function LogForm({
             onChange={(event) => setNewCategory(event.target.value)}
             className={`${inputClass} sm:max-w-sm`}
           />
+          {pendingCategories.length > 0 ? (
+            <div className="flex flex-wrap gap-2 pt-1">
+              {pendingCategories.map((name) => (
+                <span
+                  key={name.toLowerCase()}
+                  className="inline-flex items-center gap-2 rounded-full border border-zinc-300 px-3 py-1.5 text-xs uppercase tracking-widest text-zinc-500 dark:border-zinc-700 dark:text-zinc-400"
+                >
+                  <input type="hidden" name="new_category" value={name} />
+                  {name}
+                  <span className="text-[10px] tracking-widest text-accent">
+                    new
+                  </span>
+                  <button
+                    type="button"
+                    aria-label={`Remove ${name}`}
+                    onClick={() =>
+                      setPendingCategories((previous) =>
+                        previous.filter(
+                          (pending) =>
+                            pending.toLowerCase() !== name.toLowerCase(),
+                        ),
+                      )
+                    }
+                    className="text-zinc-400 hover:text-zinc-700 dark:text-zinc-500 dark:hover:text-zinc-200"
+                  >
+                    ×
+                  </button>
+                </span>
+              ))}
+            </div>
+          ) : null}
         </div>
 
         {errors.categories ? (
@@ -428,12 +457,30 @@ export function LogForm({
               </p>
             ) : null}
             {draft.categories.length > 0 ? (
-              <p className="mt-2 text-sm text-zinc-700 dark:text-zinc-300">
+              <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-zinc-700 dark:text-zinc-300">
                 <span className="text-zinc-500 dark:text-zinc-400">
-                  Suggested categories:{" "}
+                  Suggested categories:
                 </span>
-                {draft.categories.join(", ")}
-              </p>
+                {draft.categories.map((name) => {
+                  const isNew = !categories.some(
+                    (category) =>
+                      category.name.toLowerCase() === name.toLowerCase(),
+                  );
+                  return (
+                    <span
+                      key={name.toLowerCase()}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-zinc-300 px-3 py-1 text-xs uppercase tracking-widest text-zinc-500 dark:border-zinc-700 dark:text-zinc-400"
+                    >
+                      {name}
+                      {isNew ? (
+                        <span className="text-[10px] tracking-widest text-accent">
+                          new
+                        </span>
+                      ) : null}
+                    </span>
+                  );
+                })}
+              </div>
             ) : null}
             {draft.questions.length > 0 ? (
               <div className="mt-4">

@@ -258,12 +258,14 @@ async function prepareCategories(
     ids.add(id);
   }
 
-  if (input.newCategory !== "") {
-    const created = await ensureCategory(supabase, input.newCategory);
-    if ("error" in created) {
-      return { ids: [], error: created.error };
+  if (input.newCategories.length > 0) {
+    for (const name of input.newCategories) {
+      const created = await ensureCategory(supabase, name);
+      if ("error" in created) {
+        return { ids: [], error: created.error };
+      }
+      ids.add(created.id);
     }
-    ids.add(created.id);
   }
 
   if (ids.size === 0) {
@@ -366,7 +368,11 @@ function readLogInput(formData: FormData): LogInput {
     title: readString(formData, "title").trim(),
     body: readString(formData, "body"),
     categoryIds: readStrings(formData, "category_ids"),
-    newCategory: readString(formData, "new_category").trim(),
+    // One field, many values: the typed box and each queued chip (see
+    // log-form.tsx) all submit under "new_category". A blank is not a name.
+    newCategories: readStrings(formData, "new_category")
+      .map((name) => name.trim())
+      .filter((name) => name !== ""),
     idempotencyKey:
       readString(formData, "idempotency_key") || undefined,
   };
