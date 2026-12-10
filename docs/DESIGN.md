@@ -116,6 +116,34 @@ page: if his data cannot be read, he simply does not render. His lines rotate
 deterministically by date (see `src/lib/master.ts`); streaks of 7 and 30 days
 get their own lines.
 
+## Copilot — "Help me write"
+
+A writing helper on the new-log form only — never on quick-log (fast capture
+stays fast) and never on the edit form (correction stays correction). It is
+deliberately not the Master: no portrait, no Indonesian lines, no character.
+Plain UI copy in English, like the rest of the app.
+
+- **Opt-in per click.** Nothing is sent anywhere until the writer presses
+  "Help me write". The notes travel to Google only for that one call.
+- **Draft, never author.** The model returns a first draft, a suggested
+  title, pillar, and up to 3 categories — plus 1–2 reflective questions when
+  the notes are short. Nothing is filled in and nothing is saved until the
+  writer presses "Use this draft", and the log is written only when they
+  press Save. "Rewrite" asks again; "Dismiss" closes the panel.
+- **Server-side only.** The route is `POST /api/copilot/draft`
+  (`src/app/api/copilot/draft/route.ts`), authenticated like `/api/export`
+  (401 when signed out). The model is `gemini-3.5-flash-lite`, called with
+  plain fetch against `generativelanguage.googleapis.com`; the key lives in
+  the server-only `GEMINI_API_KEY` env var in Vercel (Production) — never
+  `NEXT_PUBLIC`, never in the client bundle, never in a log. Without the key
+  the route answers 503 with a calm "not configured" note; an upstream
+  failure is a 502 and the writer just tries again.
+- **No user text is logged server-side.** An upstream error log carries only
+  the HTTP status.
+- **Voice.** The prompt asks for 2–4 plain, honest sentences in English, in
+  the writer's voice: no motivational-poster language, no clichés, no purple
+  prose, no emojis. It keeps the facts from the notes and invents nothing.
+
 ## Motion
 
 Subtle, disciplined, never flashy. Pure CSS keyframes and transitions in

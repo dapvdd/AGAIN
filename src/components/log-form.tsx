@@ -11,6 +11,7 @@ import {
 } from "@/lib/log-input";
 import type { Category, Pillar } from "@/lib/types";
 import { pillarDotClass } from "@/lib/pillars";
+import type { CopilotDraft } from "@/lib/copilot";
 
 export interface LogFormDefaults {
   /** null on a new entry: the day is filled in from the browser's calendar. */
@@ -31,6 +32,11 @@ interface LogFormProps {
   submitLabel: string;
   cancelHref: string;
   cancelLabel?: string;
+  /**
+   * New-log form only. Fast capture (quick-log) stays fast and the edit
+   * form stays a correction tool — neither gets the writing helper.
+   */
+  copilotEnabled?: boolean;
 }
 
 // A focus ring, not just a darker border: colour alone is not a focus
@@ -55,12 +61,125 @@ export function LogForm({
   submitLabel,
   cancelHref,
   cancelLabel = "Cancel",
+  copilotEnabled = false,
 }: LogFormProps) {
   const [state, formAction, pending] = useActionState(
     action,
     EMPTY_LOG_FORM_STATE,
   );
   const errors = state.errors;
+
+  // The fields Copilot can fill are controlled: the draft has to land in the
+  // inputs the writer already sees, and uncontrolled defaults cannot be
+  // changed after the first render. Everything else (the day, the hidden
+  // inputs) stays uncontrolled exactly as before.
+  const [title, setTitle] = useState(defaults?.title ?? "");
+  const [body, setBody] = useState(defaults?.body ?? "");
+  const [pillar, setPillar] = useState(defaults?.pillar ?? "");
+  const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>(
+    defaults?.categoryIds ?? [],
+  );
+  const [newCategory, setNewCategory] = useState("");
+
+  // Copilot: a writing helper, not an author. It only ever proposes — the
+  // draft reaches the form when the writer presses "Use this draft", and the
+  // log is written only when they press Save.
+  type CopilotStatus = "idle" | "loading" | "error" | "not-configured";
+  const [draft, setDraft] = useState<CopilotDraft | null>(null);
+  const [copilotStatus, setCopilotStatus] = useState<CopilotStatus>("idle");
+  const bodyRef = useRef<HTMLTextAreaElement>(null);
+
+  async function requestDraft() {
+    const notes = body.trim();
+    if (notes === "" || copilotStatus === "loading") {
+      return;
+    }
+    setCopilotStatus("loading");
+    setDraft(null);
+    try {
+      const response = await fetch("/api/copilot/draft", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          notes,
+          pillar: pillar === "" ? undefined : pillar,
+          title: title.trim() === "" ? undefined : title.trim(),
+          categories: selectedCategoryIds
+            .map(
+              (id) => categories.find((category) => category.id === id)?.name,
+            )
+            .filter((name): name is string => typeof name === "string"),
+        }),
+      });
+      if (response.status === 503) {
+        setCopilotStatus("not-configured");
+        return;
+      }
+      if (!response.ok) {
+        setCopilotStatus("error");
+        return;
+      }
+      const data = (await response.json()) as Partial<CopilotDraft>;
+      if (typeof data.draft !== "string" || data.draft.trim() === "") {
+        setCopilotStatus("error");
+        return;
+      }
+      setDraft({
+        draft: data.draft,
+        title: typeof data.title === "string" ? data.title : "",
+        pillar: typeof data.pillar === "string" ? data.pillar : "",
+        categories: Array.isArray(data.categories)
+          ? data.categories.filter((c): c is string => typeof c === "string")
+          : [],
+        questions: Array.isArray(data.questions)
+          ? data.questions.filter((q): q is string => typeof q === "string")
+          : [],
+      });
+      setCopilotStatus("idle");
+    } catch {
+      setCopilotStatus("error");
+    }
+  }
+
+  function applyDraft() {
+    if (draft === null) {
+      return;
+    }
+    setBody(draft.draft);
+    // The writer's own title wins. Copilot only fills an empty one.
+    if (title.trim() === "" && draft.title !== "") {
+      setTitle(draft.title);
+    }
+    if (draft.pillar !== "") {
+      setPillar(draft.pillar);
+    }
+    const matchedIds: string[] = [];
+    const unmatched: string[] = [];
+    for (const name of draft.categories) {
+      const existing = categories.find(
+        (category) => category.name.toLowerCase() === name.toLowerCase(),
+      );
+      if (existing !== undefined) {
+        if (!selectedCategoryIds.includes(existing.id)) {
+          matchedIds.push(existing.id);
+        }
+      } else {
+        unmatched.push(name);
+      }
+    }
+    if (matchedIds.length > 0) {
+      setSelectedCategoryIds((previous) => [...previous, ...matchedIds]);
+    }
+    // The form creates one new category per save, so only the first
+    // unmatched suggestion can ride along — the rest stay visible in the
+    // panel until it is dismissed.
+    if (unmatched.length > 0 && newCategory.trim() === "") {
+      setNewCategory(unmatched[0]);
+    }
+    setDraft(null);
+    setCopilotStatus("idle");
+    bodyRef.current?.focus();
+  }
 
   // A per-form idempotency key, generated once on first render. The same
   // submission re-sent (a double click, a network retry, a replay) carries the
@@ -125,26 +244,28 @@ export function LogForm({
               type="radio"
               name="pillar"
               value=""
-              defaultChecked={(defaults?.pillar ?? "") === ""}
+              checked={pillar === ""}
+              onChange={() => setPillar("")}
               className="peer sr-only"
             />
             <span className={choiceClass}>None</span>
           </label>
-          {pillars.map((pillar) => (
-            <label key={pillar.key}>
+          {pillars.map((pillarOption) => (
+            <label key={pillarOption.key}>
               <input
                 type="radio"
                 name="pillar"
-                value={pillar.key}
-                defaultChecked={defaults?.pillar === pillar.key}
+                value={pillarOption.key}
+                checked={pillar === pillarOption.key}
+                onChange={() => setPillar(pillarOption.key)}
                 className="peer sr-only"
               />
               <span className={choiceClass}>
                 <span
                   aria-hidden="true"
-                  className={`h-1.5 w-1.5 rounded-full ${pillarDotClass(pillar.key)}`}
+                  className={`h-1.5 w-1.5 rounded-full ${pillarDotClass(pillarOption.key)}`}
                 />
-                {pillar.label}
+                {pillarOption.label}
               </span>
             </label>
           ))}
@@ -168,8 +289,13 @@ export function LogForm({
                   type="checkbox"
                   name="category_ids"
                   value={category.id}
-                  defaultChecked={
-                    defaults?.categoryIds.includes(category.id) ?? false
+                  checked={selectedCategoryIds.includes(category.id)}
+                  onChange={() =>
+                    setSelectedCategoryIds((previous) =>
+                      previous.includes(category.id)
+                        ? previous.filter((id) => id !== category.id)
+                        : [...previous, category.id],
+                    )
                   }
                   className="peer sr-only"
                 />
@@ -191,6 +317,8 @@ export function LogForm({
             type="text"
             maxLength={CATEGORY_NAME_MAX_LENGTH}
             placeholder="Optional — created when you save"
+            value={newCategory}
+            onChange={(event) => setNewCategory(event.target.value)}
             className={`${inputClass} sm:max-w-sm`}
           />
         </div>
@@ -214,7 +342,8 @@ export function LogForm({
           name="title"
           type="text"
           maxLength={TITLE_MAX_LENGTH}
-          defaultValue={defaults?.title ?? ""}
+          value={title}
+          onChange={(event) => setTitle(event.target.value)}
           placeholder="A few words to find it later"
           className={inputClass}
         />
@@ -238,12 +367,117 @@ export function LogForm({
           required
           rows={12}
           maxLength={BODY_MAX_LENGTH}
-          defaultValue={defaults?.body ?? ""}
+          ref={bodyRef}
+          value={body}
+          onChange={(event) => setBody(event.target.value)}
           placeholder="What happened. No performance, no audience."
           className={`${inputClass} resize-y leading-6`}
         />
         {errors.body ? (
           <p className="text-xs text-red-600 dark:text-red-400">{errors.body}</p>
+        ) : null}
+
+        {copilotEnabled ? (
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={requestDraft}
+              disabled={body.trim() === "" || copilotStatus === "loading"}
+              className="btn-lift rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-700 transition-colors hover:border-zinc-400 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-zinc-600"
+            >
+              {copilotStatus === "loading" ? "Writing a draft…" : "Help me write"}
+            </button>
+            <span role="status" aria-live="polite" className={hintClass}>
+              {copilotStatus === "loading"
+                ? "Asking Copilot for a first draft."
+                : copilotStatus === "error"
+                  ? "Couldn't write a draft just now. Try again."
+                  : copilotStatus === "not-configured"
+                    ? "Copilot isn't configured yet — add GEMINI_API_KEY in Vercel."
+                    : "Rough notes are enough. Copilot drafts; you decide."}
+            </span>
+          </div>
+        ) : null}
+
+        {draft !== null ? (
+          <div className="rounded-xl border border-dashed border-zinc-300 bg-white/70 px-6 py-6 dark:border-zinc-700 dark:bg-zinc-950/60">
+            <p className={labelClass}>A first draft — yours to keep or change</p>
+            <p className="mt-3 text-sm leading-6 whitespace-pre-line text-zinc-700 dark:text-zinc-300">
+              {draft.draft}
+            </p>
+            {draft.title !== "" ? (
+              <p className="mt-4 text-sm text-zinc-700 dark:text-zinc-300">
+                <span className="text-zinc-500 dark:text-zinc-400">
+                  Suggested title:{" "}
+                </span>
+                {draft.title}
+              </p>
+            ) : null}
+            {draft.pillar !== "" ? (
+              <p className="mt-2 flex items-center gap-2 text-sm text-zinc-700 dark:text-zinc-300">
+                <span className="text-zinc-500 dark:text-zinc-400">
+                  Suggested pillar:
+                </span>
+                <span className="inline-flex items-center gap-2 rounded-full border border-zinc-300 px-3 py-1 text-xs uppercase tracking-widest text-zinc-500 dark:border-zinc-700 dark:text-zinc-400">
+                  <span
+                    aria-hidden="true"
+                    className={`h-1.5 w-1.5 rounded-full ${pillarDotClass(draft.pillar)}`}
+                  />
+                  {draft.pillar}
+                </span>
+              </p>
+            ) : null}
+            {draft.categories.length > 0 ? (
+              <p className="mt-2 text-sm text-zinc-700 dark:text-zinc-300">
+                <span className="text-zinc-500 dark:text-zinc-400">
+                  Suggested categories:{" "}
+                </span>
+                {draft.categories.join(", ")}
+              </p>
+            ) : null}
+            {draft.questions.length > 0 ? (
+              <div className="mt-4">
+                <p className={labelClass}>Something to sit with</p>
+                <ul className="mt-2 flex flex-col gap-1">
+                  {draft.questions.map((question) => (
+                    <li
+                      key={question}
+                      className="text-sm text-zinc-600 italic dark:text-zinc-400"
+                    >
+                      {question}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+            <div className="mt-5 flex flex-wrap gap-3">
+              <button
+                type="button"
+                onClick={applyDraft}
+                className="btn-lift rounded-md bg-zinc-900 px-3 py-2 text-sm font-medium text-zinc-50 transition-colors hover:bg-zinc-800 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200"
+              >
+                Use this draft
+              </button>
+              <button
+                type="button"
+                onClick={requestDraft}
+                disabled={copilotStatus === "loading"}
+                className="btn-lift rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-700 transition-colors hover:border-zinc-400 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-zinc-600"
+              >
+                Rewrite
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setDraft(null);
+                  setCopilotStatus("idle");
+                }}
+                className="px-2 py-2 text-xs uppercase tracking-widest text-zinc-500 underline-offset-4 hover:underline dark:text-zinc-400"
+              >
+                Dismiss
+              </button>
+            </div>
+          </div>
         ) : null}
       </div>
 

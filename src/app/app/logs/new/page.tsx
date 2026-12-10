@@ -46,6 +46,7 @@ export default async function NewLogPage(props: PageProps<"/app/logs/new">) {
         action={createLog}
         pillars={pillars}
         categories={categories}
+        copilotEnabled
         defaults={
           presetDate
             ? {
