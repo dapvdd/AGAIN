@@ -25,6 +25,7 @@ import {
   startOfWeek,
   weekdayIndex,
 } from "@/lib/calendar";
+import { t, type Locale } from "@/lib/i18n";
 
 /**
  * A minimal view of a log that carries only what the insights need. The page
@@ -205,12 +206,15 @@ export interface WeekdayInsight {
  * The one-line figure beside a weekday row. Zero is said in words instead of
  * the puzzling "0 · 0d" it used to print.
  */
-export function weekdaySummary(day: WeekdayInsight): string {
+export function weekdaySummary(
+  day: WeekdayInsight,
+  locale: Locale = "en",
+): string {
   if (day.entries === 0) {
-    return "none";
+    return t(locale, "insights.weekdayNone");
   }
-  const entries = `${day.entries} ${day.entries === 1 ? "log" : "logs"}`;
-  const days = `${day.daysLogged} ${day.daysLogged === 1 ? "day" : "days"}`;
+  const entries = `${day.entries} ${day.entries === 1 ? t(locale, "insights.weekdayLog") : t(locale, "insights.weekdayLogs")}`;
+  const days = `${day.daysLogged} ${day.daysLogged === 1 ? t(locale, "insights.weekdayDay") : t(locale, "insights.weekdayDays")}`;
   return `${entries} · ${days}`;
 }
 
@@ -218,8 +222,12 @@ export function weekdaySummary(day: WeekdayInsight): string {
 export function weekdayBreakdown(
   logs: ReadonlyArray<InsightLog>,
   window: InsightWindow,
+  locale: Locale = "en",
 ): WeekdayInsight[] {
-  const LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
+  const LABELS =
+    locale === "id"
+      ? (["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"] as const)
+      : (["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const);
   const counts = LABELS.map((label, index) => ({ index, label, entries: 0, daysLogged: 0 }) as WeekdayInsight);
   const loggedDays = new Set<string>();
 
@@ -260,6 +268,7 @@ export interface Milestone {
 export function findMilestones(
   logs: ReadonlyArray<InsightLog>,
   today: string,
+  locale: Locale = "en",
 ): Milestone[] {
   const milestones: Milestone[] = [];
   if (logs.length === 0) {
@@ -275,9 +284,9 @@ export function findMilestones(
   // 1. First entry ever
   milestones.push({
     kind: "first",
-    label: "First entry",
+    label: t(locale, "insights.milestoneFirst"),
     log: ordered[0],
-    message: "The archive began.",
+    message: t(locale, "insights.milestoneFirstMsg"),
   });
 
   // 2. Every hundredth entry (100, 200, …) — counting entries, not days.
@@ -287,9 +296,13 @@ export function findMilestones(
     if (milestoneLog) {
       milestones.push({
         kind: "count",
-        label: `${hundred * 100} entries`,
+        label: t(locale, "insights.milestoneCount", {
+          count: hundred * 100,
+        }),
         log: milestoneLog,
-        message: `You wrote ${hundred * 100}.`,
+        message: t(locale, "insights.milestoneCountMsg", {
+          count: hundred * 100,
+        }),
       });
     }
   }
@@ -305,9 +318,9 @@ export function findMilestones(
     if (daysThisWeek.size >= 7) {
       milestones.push({
         kind: "week",
-        label: "A full week",
+        label: t(locale, "insights.milestoneWeek"),
         log: ordered[ordered.length - 1],
-        message: "Every day of this week is in the archive.",
+        message: t(locale, "insights.milestoneWeekMsg"),
       });
     }
   }
@@ -326,7 +339,10 @@ export interface MonthSummary {
 }
 
 /** One summary per month that has at least one log, oldest first, with the change from its predecessor. */
-export function monthlySummaries(logs: ReadonlyArray<InsightLog>): MonthSummary[] {
+export function monthlySummaries(
+  logs: ReadonlyArray<InsightLog>,
+  locale: Locale = "en",
+): MonthSummary[] {
   const byMonth = new Map<string, { entries: number; days: Set<string> }>();
   for (const log of logs) {
     const key = log.logged_on.slice(0, 7);
@@ -344,7 +360,7 @@ export function monthlySummaries(logs: ReadonlyArray<InsightLog>): MonthSummary[
     const previous = index > 0 ? months[index - 1][1].entries : null;
     return {
       key,
-      label: monthKeyLabel(key),
+      label: monthKeyLabel(key, locale),
       entries: bucket.entries,
       daysLogged: bucket.days.size,
       deltaEntries: previous === null ? 0 : bucket.entries - previous,
@@ -367,6 +383,7 @@ export function buildInsights(
   pillars: ReadonlyArray<{ key: string; label: string }>,
   categories: ReadonlyArray<{ id: string; name: string }>,
   weeks = 12,
+  locale: Locale = "en",
 ): InsightReport | null {
   const window = insightWindow(today, weeks);
   if (window === null) {
@@ -377,21 +394,27 @@ export function buildInsights(
     totals: summarizeTotals(logs, window),
     pillars: pillarBreakdown(logs, window, pillars),
     categories: categoryBreakdown(logs, window, categories),
-    weekdays: weekdayBreakdown(logs, window),
-    milestones: findMilestones(logs, today),
-    months: monthlySummaries(logs),
+    weekdays: weekdayBreakdown(logs, window, locale),
+    milestones: findMilestones(logs, today, locale),
+    months: monthlySummaries(logs, locale),
   };
 }
 
 // --- small calendar/common helpers (locally kept so the module is standalone) ---
 
-function monthKeyLabel(key: string): string {
+function monthKeyLabel(key: string, locale: Locale = "en"): string {
   const m = parseInt(key.slice(5, 7), 10);
   const y = parseInt(key.slice(0, 4), 10);
-  const names = [
-    "January", "February", "March", "April", "May", "June",
-    "July", "August", "September", "October", "November", "December",
-  ];
+  const names =
+    locale === "id"
+      ? [
+          "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+          "Juli", "Agustus", "September", "Oktober", "November", "Desember",
+        ]
+      : [
+          "January", "February", "March", "April", "May", "June",
+          "July", "August", "September", "October", "November", "December",
+        ];
   if (m < 1 || m > 12) return key;
   return `${names[m - 1]} ${y}`;
 }

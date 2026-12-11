@@ -1,3 +1,7 @@
+import { getLocale } from "@/lib/get-locale";
+import { t } from "@/lib/i18n";
+import { PILLARS } from "@/lib/pillars";
+
 /**
  * Loading state for the main logs list view (/app).
  *
@@ -7,12 +11,14 @@
  * - Pillar filter pills placeholder
  * - Quiet list row skeletons with date gutter and body lines
  */
-export default function LogsLoading() {
+export default async function LogsLoading() {
+  const locale = await getLocale();
+
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-6 py-12 sm:px-8">
       <header className="flex flex-wrap items-center justify-between gap-4 pb-8">
         <h1 className="text-4xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
-          Logs
+          {t(locale, "logs.title")}
         </h1>
         <div
           aria-hidden="true"
@@ -24,7 +30,7 @@ export default function LogsLoading() {
         aria-hidden="true"
         className="flex flex-wrap gap-2 pb-6"
       >
-        {["All", "Health", "Work", "Rest"].map((label, index) => (
+        {[t(locale, "logs.all"), ...PILLARS.slice(0, 3)].map((label, index) => (
           <span
             key={label}
             className={`rounded-full border px-3 py-1.5 text-xs uppercase tracking-widest ${
@@ -40,7 +46,7 @@ export default function LogsLoading() {
 
       <div
         role="status"
-        aria-label="Loading logs"
+        aria-label={t(locale, "loading.logs")}
         className="flex flex-col border-t border-zinc-200 animate-pulse dark:border-zinc-800"
       >
         {[1, 2, 3, 4].map((i) => (
@@ -56,7 +62,7 @@ export default function LogsLoading() {
             </div>
           </div>
         ))}
-        <span className="sr-only">Loading logs…</span>
+        <span className="sr-only">{t(locale, "loading.logs")}</span>
       </div>
     </main>
   );

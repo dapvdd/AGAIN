@@ -1,3 +1,6 @@
+import { getLocale } from "@/lib/get-locale";
+import { t } from "@/lib/i18n";
+
 /**
  * Loading state for category management (/app/categories).
  *
@@ -6,25 +9,26 @@
  * - Create category form placeholder
  * - Category row list placeholders
  */
-export default function CategoriesLoading() {
+export default async function CategoriesLoading() {
+  const locale = await getLocale();
+
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-6 py-12 sm:px-8">
       <header className="pb-8">
         <p className="text-xs uppercase tracking-[0.25em] text-zinc-500 dark:text-zinc-400">
-          Categories
+          {t(locale, "categories.overline")}
         </p>
         <h1 className="mt-4 text-4xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
-          Your own words for it.
+          {t(locale, "categories.heading")}
         </h1>
         <p className="mt-4 max-w-md text-sm leading-6 text-zinc-600 dark:text-zinc-400">
-          The labels you use to find things again. They belong to you alone, and
-          removing one never removes a log.
+          {t(locale, "categories.intro")}
         </p>
       </header>
 
       <div
         role="status"
-        aria-label="Loading categories"
+        aria-label={t(locale, "loading.categories")}
         className="flex flex-col animate-pulse"
       >
         <div className="flex flex-col gap-2">
@@ -52,7 +56,7 @@ export default function CategoriesLoading() {
             </li>
           ))}
         </ul>
-        <span className="sr-only">Loading categories…</span>
+        <span className="sr-only">{t(locale, "loading.categories")}</span>
       </div>
     </main>
   );

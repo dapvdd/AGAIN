@@ -10,6 +10,7 @@
  * Nothing here reads a session or a user id. Ownership is decided by the
  * authenticated session and by RLS, never by a value that arrives in a form.
  */
+import { t, type Locale } from "@/lib/i18n";
 
 export const TITLE_MAX_LENGTH = 140;
 export const BODY_MAX_LENGTH = 20_000;
@@ -108,37 +109,40 @@ export const EMPTY_LOG_FORM_STATE: LogFormState = { errors: {} };
 export function validateLogInput(
   input: LogInput,
   pillarKeys: readonly string[],
+  locale: Locale = "en",
 ): LogFormErrors {
   const errors: LogFormErrors = {};
 
   if (!isDateOnly(input.loggedOn)) {
-    errors.loggedOn = "Pick a real day.";
+    errors.loggedOn = t(locale, "form.error.day");
   }
 
   if (input.pillar !== "" && !pillarKeys.includes(input.pillar)) {
-    errors.pillar = "That is not one of the seven pillars.";
+    errors.pillar = t(locale, "form.error.pillar");
   }
 
   if (input.title.length > TITLE_MAX_LENGTH) {
-    errors.title = `Keep the title under ${TITLE_MAX_LENGTH} characters.`;
+    errors.title = t(locale, "form.error.title", { max: TITLE_MAX_LENGTH });
   }
 
   const body = input.body.trim();
   if (body.length === 0) {
-    errors.body = "Write something. An entry without words is not an entry.";
+    errors.body = t(locale, "form.error.bodyEmpty");
   } else if (body.length > BODY_MAX_LENGTH) {
-    errors.body = `Keep the note under ${BODY_MAX_LENGTH} characters.`;
+    errors.body = t(locale, "form.error.bodyLong", { max: BODY_MAX_LENGTH });
   }
 
   for (const name of input.newCategories) {
     if (name.length > CATEGORY_NAME_MAX_LENGTH) {
-      errors.categories = `Keep a category name under ${CATEGORY_NAME_MAX_LENGTH} characters.`;
+      errors.categories = t(locale, "form.error.categoryName", {
+        max: CATEGORY_NAME_MAX_LENGTH,
+      });
       break;
     }
   }
 
   if (input.categoryIds.some((id) => !isUuid(id))) {
-    errors.categories = "One of the selected categories is not valid.";
+    errors.categories = t(locale, "form.error.categoryInvalid");
   }
 
   return errors;

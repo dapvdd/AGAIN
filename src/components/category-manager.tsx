@@ -17,6 +17,8 @@ import {
   CATEGORY_NAME_MAX_LENGTH,
   INITIAL_CATEGORY_RESULT,
 } from "@/lib/category-input";
+import { useLanguage } from "@/components/language-provider";
+import { t, type Locale } from "@/lib/i18n";
 import type { CategorySummary } from "@/lib/types";
 
 /**
@@ -48,6 +50,8 @@ export function CategoryManager({
 }: {
   categories: CategorySummary[];
 }) {
+  const { t, locale } = useLanguage();
+
   return (
     <div className="flex flex-col">
       <CreateCategoryForm />
@@ -55,9 +59,9 @@ export function CategoryManager({
       {categories.length === 0 ? (
         <div className="mt-10 rounded-xl border border-dashed border-zinc-300 bg-white/70 px-6 py-8 dark:border-zinc-700 dark:bg-zinc-950/60">
           <p className="text-sm leading-7 text-zinc-500 dark:text-zinc-400">
-            No categories yet.
+            {t("categories.empty")}
             <br />
-            Name the things you keep coming back to.
+            {t("categories.emptyBody")}
           </p>
         </div>
       ) : (
@@ -67,7 +71,7 @@ export function CategoryManager({
               key={category.id}
               className="border-b border-zinc-200 dark:border-zinc-800"
             >
-              <CategoryRow category={category} />
+              <CategoryRow category={category} locale={locale} />
             </li>
           ))}
         </ul>
@@ -77,6 +81,7 @@ export function CategoryManager({
 }
 
 function CreateCategoryForm() {
+  const { t } = useLanguage();
   const [result, formAction, pending] = useActionState(
     createCategory,
     INITIAL_CATEGORY_RESULT,
@@ -96,7 +101,7 @@ function CreateCategoryForm() {
   return (
     <form action={formAction} className="flex flex-col gap-2">
       <label htmlFor="category_name" className={labelClass}>
-        New category
+        {t("categories.newCategory")}
       </label>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
         <input
@@ -106,7 +111,7 @@ function CreateCategoryForm() {
           ref={nameInput}
           maxLength={CATEGORY_NAME_MAX_LENGTH}
           required
-          placeholder="Work, Health, Late nights"
+          placeholder={t("categories.placeholder")}
           className={inputClass}
         />
         <button
@@ -115,7 +120,7 @@ function CreateCategoryForm() {
           aria-busy={pending}
           className="shrink-0 self-start rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-zinc-50 transition-colors hover:bg-zinc-800 focus-visible:ring-2 focus-visible:ring-zinc-400 focus-visible:ring-offset-2 focus-visible:ring-offset-white disabled:opacity-60 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200 dark:focus-visible:ring-zinc-500 dark:focus-visible:ring-offset-zinc-950"
         >
-          {pending ? "Adding…" : "Add"}
+          {pending ? t("categories.adding") : t("categories.add")}
         </button>
       </div>
       {errors?.form ? (
@@ -128,7 +133,14 @@ function CreateCategoryForm() {
 
 type RowMode = "idle" | "rename" | "delete";
 
-function CategoryRow({ category }: { category: CategorySummary }) {
+function CategoryRow({
+  category,
+  locale,
+}: {
+  category: CategorySummary;
+  locale: Locale;
+}) {
+  const { t } = useLanguage();
   const [mode, setMode] = useState<RowMode>("idle");
 
   // Stable, so the rename form's effect fires once per save and not once per
@@ -156,7 +168,7 @@ function CategoryRow({ category }: { category: CategorySummary }) {
               <p className="break-words text-sm font-medium text-zinc-900 dark:text-zinc-50">
                 {category.name}
               </p>
-              <p className={`mt-1 ${labelClass}`}>{usageLabel(category.logCount)}</p>
+              <p className={`mt-1 ${labelClass}`}>{usageLabel(category.logCount, locale)}</p>
             </div>
           </div>
         )}
@@ -164,17 +176,17 @@ function CategoryRow({ category }: { category: CategorySummary }) {
         {mode === "idle" ? (
           <div className="flex shrink-0 items-center gap-4">
             <button type="button" onClick={startRename} className={quietClass}>
-              Rename
+              {t("categories.rename")}
             </button>
             <button type="button" onClick={startDelete} className={quietClass}>
-              Delete
+              {t("categories.delete")}
             </button>
           </div>
         ) : null}
       </div>
 
       {mode === "delete" ? (
-        <DeletePrompt category={category} onCancel={showName} />
+        <DeletePrompt category={category} locale={locale} onCancel={showName} />
       ) : null}
     </div>
   );
@@ -189,6 +201,7 @@ function RenameForm({
   onSaved: () => void;
   onCancel: () => void;
 }) {
+  const { t } = useLanguage();
   const [result, formAction, pending] = useActionState(
     renameCategory,
     INITIAL_CATEGORY_RESULT,
@@ -210,7 +223,7 @@ function RenameForm({
     <form action={formAction} className="flex w-full flex-col gap-2">
       <input type="hidden" name="category_id" value={category.id} />
       <label htmlFor={fieldId} className="sr-only">
-        Rename {category.name}
+        {t("categories.renameLabel", { name: category.name })}
       </label>
       <input
         id={fieldId}
@@ -232,10 +245,10 @@ function RenameForm({
           aria-busy={pending}
           className="rounded-md bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-50 transition-colors hover:bg-zinc-800 disabled:opacity-60 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200"
         >
-          {pending ? "Saving…" : "Save"}
+          {pending ? t("categories.saving") : t("categories.save")}
         </button>
         <button type="button" onClick={onCancel} className={quietClass}>
-          Keep the name
+          {t("categories.keepName")}
         </button>
       </div>
     </form>
@@ -250,21 +263,25 @@ function RenameForm({
  */
 function DeletePrompt({
   category,
+  locale,
   onCancel,
 }: {
   category: CategorySummary;
+  locale: Locale;
   onCancel: () => void;
 }) {
+  const { t } = useLanguage();
+
   return (
     <div className="flex flex-wrap items-center gap-4">
       <p className="text-sm text-zinc-600 dark:text-zinc-400">
-        {deletionWarning(category.logCount)}
+        {deletionWarning(category.logCount, locale)}
       </p>
       <form action={deleteCategory} className="flex items-center gap-4">
         <input type="hidden" name="category_id" value={category.id} />
         <ConfirmRemoveButton />
         <button type="button" onClick={onCancel} className={quietClass}>
-          Keep it
+          {t("categories.keepIt")}
         </button>
       </form>
     </div>
@@ -273,6 +290,7 @@ function DeletePrompt({
 
 function ConfirmRemoveButton() {
   const { pending } = useFormStatus();
+  const { t } = useLanguage();
 
   return (
     <button
@@ -281,7 +299,7 @@ function ConfirmRemoveButton() {
       aria-busy={pending}
       className="text-xs uppercase tracking-widest text-red-600 underline-offset-4 hover:underline disabled:opacity-60 dark:text-red-400"
     >
-      {pending ? "Removing…" : "Yes, remove"}
+      {pending ? t("categories.removing") : t("categories.removeYes")}
     </button>
   );
 }
@@ -310,22 +328,26 @@ function categoryDotClass(name: string): string {
   return CATEGORY_DOTS[hash % CATEGORY_DOTS.length];
 }
 
-function usageLabel(logCount: number): string {
+function usageLabel(logCount: number, locale: Locale): string {
   if (logCount === 0) {
-    return "No logs yet";
-  }
-
-  return logCount === 1 ? "1 log" : `${logCount} logs`;
-}
-
-function deletionWarning(logCount: number): string {
-  if (logCount === 0) {
-    return "Remove this category? No logs use it.";
+    return t(locale, "categories.noLogsYet");
   }
 
   if (logCount === 1) {
-    return "Remove this category? 1 log loses the tag, none is deleted.";
+    return t(locale, "categories.logCount");
   }
 
-  return `Remove this category? ${logCount} logs lose the tag, none are deleted.`;
+  return t(locale, "categories.logsCount", { count: logCount });
+}
+
+function deletionWarning(logCount: number, locale: Locale): string {
+  if (logCount === 0) {
+    return t(locale, "categories.removeConfirm");
+  }
+
+  if (logCount === 1) {
+    return t(locale, "categories.removeConfirmOne");
+  }
+
+  return t(locale, "categories.removeConfirmMany", { count: logCount });
 }

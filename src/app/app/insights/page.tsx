@@ -1,6 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
+import { getLocale } from "@/lib/get-locale";
+import { t, type Locale } from "@/lib/i18n";
 import { getArchiveForInsights, getCategories, getPillars } from "@/lib/logs";
 import { todayIso } from "@/lib/log-input";
 import {
@@ -17,7 +19,10 @@ import {
 import { formatLoggedOn, formatMoment } from "@/lib/format";
 import { pillarDotClass } from "@/lib/pillars";
 
-export const metadata = { title: "Insights" };
+export async function generateMetadata() {
+  const locale = await getLocale();
+  return { title: t(locale, "insights.title") };
+}
 
 const INSIGHT_WEEKS = 12;
 
@@ -48,7 +53,8 @@ export default async function InsightsPage() {
   }));
 
   const today = todayIso();
-  const report = buildInsights(insightLogs, today, pillars, categories, INSIGHT_WEEKS);
+  const locale = await getLocale();
+  const report = buildInsights(insightLogs, today, pillars, categories, INSIGHT_WEEKS, locale);
 
   if (report === null) {
     return (
@@ -56,14 +62,13 @@ export default async function InsightsPage() {
         <header className="flex items-start justify-between gap-6 pb-8">
           <div>
             <p className="text-xs uppercase tracking-[0.25em] text-zinc-500 dark:text-zinc-400">
-              Insights
+              {t(locale, "insights.overline")}
             </p>
             <h1 className="mt-4 text-4xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
-              The archive measured.
+              {t(locale, "insights.heading")}
             </h1>
             <p className="mt-3 text-sm leading-6 text-zinc-600 dark:text-zinc-400">
-              Patterns only appear once there is something to count. Nothing
-              here is guessed; with no entries there is nothing to report.
+              {t(locale, "insights.introEmpty")}
             </p>
           </div>
           <Image
@@ -76,14 +81,13 @@ export default async function InsightsPage() {
         </header>
         <section className="mt-10 rounded-xl border border-dashed border-zinc-300 bg-white/70 px-6 py-8 sm:px-8 dark:border-zinc-700 dark:bg-zinc-950/60">
           <p className="max-w-md text-sm leading-6 text-zinc-600 dark:text-zinc-400">
-            The first entry is the whole archive in miniature. Write it, and
-            this page starts counting.
+            {t(locale, "insights.emptyBody")}
           </p>
           <Link
             href="/app/logs/new"
             className="btn-lift mt-6 inline-block rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-zinc-50 transition-colors hover:bg-zinc-800 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200"
           >
-            Write the first log
+            {t(locale, "insights.writeFirst")}
           </Link>
         </section>
       </main>
@@ -104,14 +108,13 @@ export default async function InsightsPage() {
       <header className="flex items-start justify-between gap-6 pb-8">
         <div>
           <p className="text-xs uppercase tracking-[0.25em] text-zinc-500 dark:text-zinc-400">
-            Insights
+            {t(locale, "insights.overline")}
           </p>
           <h1 className="mt-4 text-4xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
-            The archive measured.
+            {t(locale, "insights.heading")}
           </h1>
           <p className="mt-3 text-sm leading-6 text-zinc-600 dark:text-zinc-400">
-            What your own words say, counted honestly. Every number below comes
-            from your logs and nothing else.
+            {t(locale, "insights.intro")}
           </p>
         </div>
         {/* The figure under the stars: one small square, top-right beside the
@@ -127,22 +130,23 @@ export default async function InsightsPage() {
       </header>
 
       {/* Totals */}
-      <TotalsBlock totals={totals} />
+      <TotalsBlock totals={totals} locale={locale} />
 
       {!enoughToConclude ? (
         <section
-          aria-label="Not enough data"
+          aria-label={t(locale, "insights.notEnough")}
           className="mt-12 rounded-xl bg-accent-soft px-6 py-6"
         >
           <h2 className="text-xs uppercase tracking-[0.25em] text-zinc-500 dark:text-zinc-400">
-            Not enough to conclude yet
+            {t(locale, "insights.notEnough")}
           </h2>
           <p className="mt-3 max-w-xl text-sm leading-6 text-zinc-600 dark:text-zinc-400">
-            You have written on {totals.daysLogged} of the {MIN_INSIGHT_DAYS}{" "}
-            days these patterns need. Write on {daysMissing} more{" "}
-            {daysMissing === 1 ? "day" : "days"} and the pillar, weekday and
-            category patterns appear. Until then the numbers above are counts
-            of your records, not claims about you.
+            {t(locale, "insights.notEnoughBody", {
+              logged: totals.daysLogged,
+              needed: MIN_INSIGHT_DAYS,
+              missing: daysMissing,
+              dayWord: t(locale, daysMissing === 1 ? "insights.dayWord" : "insights.dayWordPlural"),
+            })}
           </p>
         </section>
       ) : null}
@@ -153,39 +157,39 @@ export default async function InsightsPage() {
               patterns, not two full-width rows of the same grey. */}
           <div className="mt-12 grid gap-12 lg:grid-cols-2 lg:gap-x-12">
             {/* Pillars */}
-            <section className="border-t border-zinc-200 pt-8 dark:border-zinc-800" aria-label="Pillars">
+            <section className="border-t border-zinc-200 pt-8 dark:border-zinc-800" aria-label={t(locale, "insights.pillarsAria")}>
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h2 className="text-xs uppercase tracking-[0.25em] text-zinc-500 dark:text-zinc-400">
-                  Pillars — last {INSIGHT_WEEKS} weeks
+                  {t(locale, "insights.pillarsHeading", { weeks: INSIGHT_WEEKS })}
                 </h2>
-                <WindowLabel start={totals.window.start} end={totals.window.end} />
+                <WindowLabel start={totals.window.start} end={totals.window.end} locale={locale} />
               </div>
-              <PillarGrid pillars={pillarData} />
+              <PillarGrid pillars={pillarData} locale={locale} />
             </section>
 
             {/* Weekdays */}
-            <section className="border-t border-zinc-200 pt-8 dark:border-zinc-800" aria-label="Weekdays">
+            <section className="border-t border-zinc-200 pt-8 dark:border-zinc-800" aria-label={t(locale, "insights.weekdaysAria")}>
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h2 className="text-xs uppercase tracking-[0.25em] text-zinc-500 dark:text-zinc-400">
-                  When you write
+                  {t(locale, "insights.weekdaysHeading")}
                 </h2>
-                <WindowLabel start={totals.window.start} end={totals.window.end} />
+                <WindowLabel start={totals.window.start} end={totals.window.end} locale={locale} />
               </div>
-              <WeekdayInsight row={weekdays} />
+              <WeekdayInsight row={weekdays} locale={locale} />
             </section>
           </div>
 
           {/* Categories */}
-          <section className="mt-12 border-t border-zinc-200 pt-8 dark:border-zinc-800" aria-label="Categories">
+          <section className="mt-12 border-t border-zinc-200 pt-8 dark:border-zinc-800" aria-label={t(locale, "nav.categories")}>
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h2 className="text-xs uppercase tracking-[0.25em] text-zinc-500 dark:text-zinc-400">
-                What you keep naming
+                {t(locale, "insights.categoriesHeading")}
               </h2>
-              <WindowLabel start={totals.window.start} end={totals.window.end} />
+              <WindowLabel start={totals.window.start} end={totals.window.end} locale={locale} />
             </div>
             {categoryData.length === 0 ? (
               <p className="mt-4 text-sm text-zinc-500 dark:text-zinc-400">
-                No categories yet. Name the things you come back to on the log form.
+                {t(locale, "insights.noCategories")}
               </p>
             ) : (
               <CategoryBars categories={categoryData} />
@@ -195,23 +199,22 @@ export default async function InsightsPage() {
       ) : null}
 
       {/* Monthly view */}
-      <section className="mt-12 border-t border-zinc-200 pt-8 dark:border-zinc-800" aria-label="Months">
+      <section className="mt-12 border-t border-zinc-200 pt-8 dark:border-zinc-800" aria-label={t(locale, "insights.monthsAria")}>
         <h2 className="text-xs uppercase tracking-[0.25em] text-zinc-500 dark:text-zinc-400">
-          Month by month
+          {t(locale, "insights.monthsHeading")}
         </h2>
-        <MonthList months={months} />
+        <MonthList months={months} locale={locale} />
       </section>
 
       {/* Milestones */}
-      <section className="mt-12 border-t border-zinc-200 pt-8 dark:border-zinc-800" aria-label="Milestones">
+      <section className="mt-12 border-t border-zinc-200 pt-8 dark:border-zinc-800" aria-label={t(locale, "insights.milestonesAria")}>
         <h2 className="text-xs uppercase tracking-[0.25em] text-zinc-500 dark:text-zinc-400">
-          Milestones
+          {t(locale, "insights.milestonesHeading")}
         </h2>
         <p className="mt-2 text-sm leading-6 text-zinc-600 dark:text-zinc-400">
-          Landmarks from your own archive — first entries, every hundredth,
-          full weeks.
+          {t(locale, "insights.milestonesIntro")}
         </p>
-        <MilestoneList milestones={milestones} />
+        <MilestoneList milestones={milestones} locale={locale} />
       </section>
     </main>
   );
@@ -222,10 +225,10 @@ export default async function InsightsPage() {
 // the page holds no query, no state, no client interaction.
 // ----------------------------------------------------------------------------
 
-function WindowLabel({ start, end }: { start: string; end: string }) {
+function WindowLabel({ start, end, locale }: { start: string; end: string; locale: Locale }) {
   return (
     <p className="text-[10px] uppercase tracking-widest text-zinc-400 dark:text-zinc-500">
-      {formatLoggedOn(start)} — {formatLoggedOn(end)}
+      {formatLoggedOn(start, locale)} — {formatLoggedOn(end, locale)}
     </p>
   );
 }
@@ -248,21 +251,21 @@ function Stat({ label, value, unit }: { label: string; value: string | number; u
   );
 }
 
-function TotalsBlock({ totals }: { totals: { daysLogged: number; entries: number; entriesPerDay: number; spanDays: number } }) {
+function TotalsBlock({ totals, locale }: { totals: { daysLogged: number; entries: number; entriesPerDay: number; spanDays: number }; locale: Locale }) {
   return (
     <section
-      aria-label="Overall"
+      aria-label={t(locale, "insights.overallAria")}
       className="grid grid-cols-2 gap-px border border-zinc-200 bg-zinc-200 sm:grid-cols-4 dark:border-zinc-800 dark:bg-zinc-800"
     >
-      <Stat label="Days logged" value={totals.daysLogged} unit="in window" />
-      <Stat label="Entries" value={totals.entries} unit="in window" />
-      <Stat label="Entries per day" value={totals.entriesPerDay} unit="when you write" />
-      <Stat label="Archive span" value={totals.spanDays} unit="days" />
+      <Stat label={t(locale, "insights.daysLogged")} value={totals.daysLogged} unit={t(locale, "insights.inWindow")} />
+      <Stat label={t(locale, "insights.entries")} value={totals.entries} unit={t(locale, "insights.inWindow")} />
+      <Stat label={t(locale, "insights.entriesPerDay")} value={totals.entriesPerDay} unit={t(locale, "insights.whenYouWrite")} />
+      <Stat label={t(locale, "insights.archiveSpan")} value={totals.spanDays} unit={t(locale, "insights.unitDays")} />
     </section>
   );
 }
 
-function PillarGrid({ pillars }: { pillars: PillarInsight[] }) {
+function PillarGrid({ pillars, locale }: { pillars: PillarInsight[]; locale: Locale }) {
   return (
     <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
       {pillars.map((pillar) => {
@@ -277,12 +280,12 @@ function PillarGrid({ pillars }: { pillars: PillarInsight[] }) {
                 {pillar.label}
               </p>
               <span className="text-[10px] uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
-                {empty ? "—" : `${pillar.daysLogged}d`}
+                {empty ? "—" : `${pillar.daysLogged}${t(locale, "insights.daysSuffix")}`}
               </span>
             </div>
             {empty ? (
               <p className="mt-3 text-[10px] text-zinc-500 dark:text-zinc-400">
-                Not logged yet
+                {t(locale, "insights.notLoggedYet")}
               </p>
             ) : (
               <>
@@ -294,7 +297,7 @@ function PillarGrid({ pillars }: { pillars: PillarInsight[] }) {
                 </div>
                 <p className="mt-2 text-[10px] tabular-nums text-zinc-500 dark:text-zinc-400">
                   {pillar.entries}{" "}
-                  {pillar.entries === 1 ? "entry" : "entries"}
+                  {t(locale, pillar.entries === 1 ? "insights.entry" : "insights.entriesWord")}
                 </p>
               </>
             )}
@@ -305,7 +308,7 @@ function PillarGrid({ pillars }: { pillars: PillarInsight[] }) {
   );
 }
 
-function WeekdayInsight({ row }: { row: WeekdayInsight[] }) {
+function WeekdayInsight({ row, locale }: { row: WeekdayInsight[]; locale: Locale }) {
   return (
     <ul className="mt-4 flex flex-col gap-1.5">
       {row.map((day) => (
@@ -322,7 +325,7 @@ function WeekdayInsight({ row }: { row: WeekdayInsight[] }) {
             ))}
           </div>
           <span className="w-24 text-right text-[10px] tabular-nums text-zinc-500 dark:text-zinc-400">
-            {weekdaySummary(day)}
+            {weekdaySummary(day, locale)}
           </span>
         </li>
       ))}
@@ -354,9 +357,9 @@ function CategoryBars({ categories }: { categories: { id: string; name: string; 
   );
 }
 
-function MonthList({ months }: { months: MonthSummary[] }) {
+function MonthList({ months, locale }: { months: MonthSummary[]; locale: Locale }) {
   if (months.length === 0) {
-    return <p className="mt-4 text-sm text-zinc-500 dark:text-zinc-400">No months yet.</p>;
+    return <p className="mt-4 text-sm text-zinc-500 dark:text-zinc-400">{t(locale, "insights.noMonths")}</p>;
   }
   return (
     <ul className="mt-4 flex flex-col">
@@ -372,7 +375,7 @@ function MonthList({ months }: { months: MonthSummary[] }) {
             {month.label}
           </Link>
           <p className="text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
-            {month.entries} entries · {month.daysLogged}d
+            {t(locale, "insights.monthEntries", { count: month.entries })} · {month.daysLogged}{t(locale, "insights.daysSuffix")}
             {month.deltaEntries !== 0 ? (
               <span className="ml-2 text-zinc-400 dark:text-zinc-500">
                 {month.deltaEntries > 0 ? "+" : ""}
@@ -386,9 +389,9 @@ function MonthList({ months }: { months: MonthSummary[] }) {
   );
 }
 
-function MilestoneList({ milestones }: { milestones: { kind: string; label: string; log: InsightLog; message: string }[] }) {
+function MilestoneList({ milestones, locale }: { milestones: { kind: string; label: string; log: InsightLog; message: string }[]; locale: Locale }) {
   if (milestones.length === 0) {
-    return <p className="mt-4 text-sm text-zinc-500 dark:text-zinc-400">None yet.</p>;
+    return <p className="mt-4 text-sm text-zinc-500 dark:text-zinc-400">{t(locale, "insights.noneYet")}</p>;
   }
   return (
     <ul className="mt-4 flex flex-col">
@@ -409,7 +412,7 @@ function MilestoneList({ milestones }: { milestones: { kind: string; label: stri
             href={`/app/logs/${milestone.log.id}`}
             className="shrink-0 text-xs uppercase tracking-widest text-zinc-500 underline-offset-4 hover:underline dark:text-zinc-400"
           >
-            {formatMoment(milestone.log.created_at)}
+            {formatMoment(milestone.log.created_at, locale)}
           </Link>
         </li>
       ))}

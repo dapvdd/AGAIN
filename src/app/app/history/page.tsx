@@ -2,12 +2,13 @@ import type { CSSProperties } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
+import { getLocale } from "@/lib/get-locale";
+import { t } from "@/lib/i18n";
 import { getLogDatesByMonth, getLogsByDate } from "@/lib/logs";
 import { isDateOnly, todayIso } from "@/lib/log-input";
 import { firstLine, formatLoggedOn, singleParam } from "@/lib/format";
 import { pillarDotClass } from "@/lib/pillars";
 import {
-  WEEKDAY_LABELS,
   addMonths,
   calendarWeeks,
   formatMonth,
@@ -16,6 +17,7 @@ import {
   monthOfDate,
   parseMonth,
   toDateString,
+  weekdayLabels,
   type CalendarMonth,
 } from "@/lib/calendar";
 
@@ -29,11 +31,15 @@ import {
  * unparseable value falls back to the current month, and a day that is not in
  * the month being shown is not allowed to select anything.
  */
-export const metadata = { title: "History" };
+export async function generateMetadata() {
+  const locale = await getLocale();
+  return { title: t(locale, "history.title") };
+}
 
 export default async function HistoryPage(props: PageProps<"/app/history">) {
   await requireUser();
 
+  const locale = await getLocale();
   const params = await props.searchParams;
   const today = todayIso();
   const currentMonth = monthOfDate(today) ?? { year: 1970, month: 1 };
@@ -70,43 +76,42 @@ export default async function HistoryPage(props: PageProps<"/app/history">) {
       <header className="flex flex-wrap items-end justify-between gap-4 pb-8">
         <div>
           <p className="text-xs uppercase tracking-[0.25em] text-zinc-500 dark:text-zinc-400">
-            History
+            {t(locale, "history.overline")}
           </p>
           <h1 className="mt-4 text-4xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
-            {monthLabel(month)}
+            {monthLabel(month, locale)}
           </h1>
           <p className="mt-3 max-w-md text-sm leading-6 text-zinc-600 dark:text-zinc-400">
-            Every day of the month, with what you wrote on it. Pick a day to
-            read it.
+            {t(locale, "history.intro")}
           </p>
         </div>
 
         <nav
-          aria-label="Months"
+          aria-label={t(locale, "history.monthsNav")}
           className="flex items-center gap-2 text-xs uppercase tracking-widest"
         >
           <MonthLink
             href={monthHref(previousMonth)}
-            label="Previous month"
-            ariaLabel="Previous month"
+            label={t(locale, "history.prevMonth")}
+            ariaLabel={t(locale, "history.prevMonth")}
           >
             &#8249;
           </MonthLink>
           {isSameMonth(month, currentMonth) ? (
-            <span className="px-2 text-zinc-500 dark:text-zinc-400">Today</span>
+            <span className="px-2 text-zinc-500 dark:text-zinc-400">{t(locale, "history.today")}</span>
           ) : (
             <MonthLink
               href={monthHref(currentMonth)}
-              label="This month"
-              ariaLabel="This month"
+              label={t(locale, "history.thisMonth")}
+              ariaLabel={t(locale, "history.thisMonth")}
             >
-              Today
+              {t(locale, "history.today")}
             </MonthLink>
           )}
           <MonthLink
             href={monthHref(nextMonth)}
-            label="Next month"
-            ariaLabel="Next month"
+            label={t(locale, "history.nextMonth")}
+            ariaLabel={t(locale, "history.nextMonth")}
           >
             &#8250;
           </MonthLink>
@@ -115,7 +120,7 @@ export default async function HistoryPage(props: PageProps<"/app/history">) {
 
       <div className="overflow-hidden rounded-md border border-zinc-200 bg-zinc-200 dark:border-zinc-800 dark:bg-zinc-800">
         <div className="grid grid-cols-7 gap-px bg-zinc-200 text-center dark:bg-zinc-800">
-          {WEEKDAY_LABELS.map((label) => (
+          {weekdayLabels(locale).map((label) => (
             <p
               key={label}
               className="bg-white py-2 text-[10px] uppercase tracking-widest text-zinc-500 dark:bg-zinc-950 dark:text-zinc-400"
@@ -191,8 +196,8 @@ export default async function HistoryPage(props: PageProps<"/app/history">) {
                   aria-current={isSelected ? "date" : undefined}
                   aria-label={
                     count > 0
-                      ? `${cell.day} ${monthLabel(month)}, ${count} ${count === 1 ? "log" : "logs"}`
-                      : `${cell.day} ${monthLabel(month)}, no logs`
+                      ? `${cell.day} ${monthLabel(month, locale)}, ${t(locale, count === 1 ? "history.logCount" : "history.logsCount", { count })}`
+                      : `${cell.day} ${monthLabel(month, locale)}, ${t(locale, "history.noLogs")}`
                   }
                   className={className}
                 >
@@ -207,24 +212,24 @@ export default async function HistoryPage(props: PageProps<"/app/history">) {
       <section className="mt-10 border-t border-zinc-200 pt-8 dark:border-zinc-800">
         <div className="flex flex-wrap items-baseline justify-between gap-4">
           <h2 className="text-xs uppercase tracking-[0.25em] text-zinc-500 dark:text-zinc-400">
-            {formatLoggedOn(day)}
+            {formatLoggedOn(day, locale)}
           </h2>
           <Link
             href={`/app/logs/new?date=${day}`}
             className="text-xs uppercase tracking-widest text-zinc-500 underline-offset-4 hover:underline dark:text-zinc-400"
           >
-            Log this day
+            {t(locale, "history.logThisDay")}
           </Link>
         </div>
 
         {dayLogs.length === 0 ? (
           <div className="mt-4 rounded-xl border border-dashed border-zinc-300 bg-white/70 px-6 py-6 dark:border-zinc-700 dark:bg-zinc-950/60">
             <p className="text-sm leading-7 text-zinc-500 dark:text-zinc-400">
-              No logs.
+              {t(locale, "history.empty")}
               <br />
-              That&apos;s okay.
+              {t(locale, "history.emptyOkay")}
               <br />
-              AGAIN.
+              {t(locale, "history.emptyAgain")}
             </p>
           </div>
         ) : (

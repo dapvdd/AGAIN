@@ -13,6 +13,7 @@ import type { Category, Pillar } from "@/lib/types";
 import { pillarDotClass } from "@/lib/pillars";
 import type { CopilotDraft } from "@/lib/copilot";
 import { resolveSuggestedCategories } from "@/lib/copilot";
+import { useLanguage } from "@/components/language-provider";
 
 export interface LogFormDefaults {
   /** null on a new entry: the day is filled in from the browser's calendar. */
@@ -61,9 +62,12 @@ export function LogForm({
   defaults,
   submitLabel,
   cancelHref,
-  cancelLabel = "Cancel",
+  cancelLabel,
   copilotEnabled = false,
 }: LogFormProps) {
+  const { t } = useLanguage();
+  // The pages pass an explicit cancel label; the fallback is a plain Cancel.
+  const cancelText = cancelLabel ?? t("form.cancel");
   const [state, formAction, pending] = useActionState(
     action,
     EMPTY_LOG_FORM_STATE,
@@ -216,7 +220,7 @@ export function LogForm({
 
       <div className="flex flex-col gap-2">
         <label htmlFor="logged_on" className={labelClass}>
-          Day
+          {t("form.day")}
         </label>
         <input
           id="logged_on"
@@ -235,7 +239,7 @@ export function LogForm({
       </div>
 
       <fieldset className="flex flex-col gap-3">
-        <legend className={labelClass}>Pillar</legend>
+        <legend className={labelClass}>{t("form.pillar")}</legend>
         <div className="flex flex-wrap gap-2">
           <label>
             <input
@@ -246,7 +250,7 @@ export function LogForm({
               onChange={() => setPillar("")}
               className="peer sr-only"
             />
-            <span className={choiceClass}>None</span>
+            <span className={choiceClass}>{t("form.none")}</span>
           </label>
           {pillars.map((pillarOption) => (
             <label key={pillarOption.key}>
@@ -273,12 +277,12 @@ export function LogForm({
             {errors.pillar}
           </p>
         ) : (
-          <p className={hintClass}>Optional.</p>
+          <p className={hintClass}>{t("form.optional")}</p>
         )}
       </fieldset>
 
       <fieldset className="flex flex-col gap-3">
-        <legend className={labelClass}>Categories</legend>
+        <legend className={labelClass}>{t("form.categories")}</legend>
         {categories.length > 0 ? (
           <div className="flex flex-wrap gap-2">
             {categories.map((category) => (
@@ -302,19 +306,19 @@ export function LogForm({
             ))}
           </div>
         ) : (
-          <p className={hintClass}>No categories yet.</p>
+          <p className={hintClass}>{t("form.noCategories")}</p>
         )}
 
         <div className="flex flex-col gap-1.5">
           <label htmlFor="new_category" className={hintClass}>
-            New category
+            {t("form.newCategory")}
           </label>
           <input
             id="new_category"
             name="new_category"
             type="text"
             maxLength={CATEGORY_NAME_MAX_LENGTH}
-            placeholder="Optional — created when you save"
+            placeholder={t("form.newCategoryPlaceholder")}
             value={newCategory}
             onChange={(event) => setNewCategory(event.target.value)}
             className={`${inputClass} sm:max-w-sm`}
@@ -329,11 +333,11 @@ export function LogForm({
                   <input type="hidden" name="new_category" value={name} />
                   {name}
                   <span className="text-[10px] tracking-widest text-accent">
-                    new
+                    {t("copilot.newMarker")}
                   </span>
                   <button
                     type="button"
-                    aria-label={`Remove ${name}`}
+                    aria-label={t("copilot.removeCategory", { name })}
                     onClick={() =>
                       setPendingCategories((previous) =>
                         previous.filter(
@@ -362,9 +366,9 @@ export function LogForm({
       <div className="flex flex-col gap-2">
         <div className="flex items-baseline justify-between gap-4">
           <label htmlFor="title" className={labelClass}>
-            Title
+            {t("form.title")}
           </label>
-          <span className={hintClass}>Optional · {TITLE_MAX_LENGTH} max</span>
+          <span className={hintClass}>{t("form.titleOptional", { max: TITLE_MAX_LENGTH })}</span>
         </div>
         <input
           id="title"
@@ -373,7 +377,7 @@ export function LogForm({
           maxLength={TITLE_MAX_LENGTH}
           value={title}
           onChange={(event) => setTitle(event.target.value)}
-          placeholder="A few words to find it later"
+          placeholder={t("form.titlePlaceholder")}
           className={inputClass}
         />
         {errors.title ? (
@@ -386,9 +390,9 @@ export function LogForm({
       <div className="flex flex-col gap-2">
         <div className="flex items-baseline justify-between gap-4">
           <label htmlFor="body" className={labelClass}>
-            Note
+            {t("form.note")}
           </label>
-          <span className={hintClass}>Required</span>
+          <span className={hintClass}>{t("form.required")}</span>
         </div>
         <textarea
           id="body"
@@ -399,7 +403,7 @@ export function LogForm({
           ref={bodyRef}
           value={body}
           onChange={(event) => setBody(event.target.value)}
-          placeholder="What happened. No performance, no audience."
+          placeholder={t("form.notePlaceholder")}
           className={`${inputClass} resize-y leading-6`}
         />
         {errors.body ? (
@@ -414,30 +418,30 @@ export function LogForm({
               disabled={body.trim() === "" || copilotStatus === "loading"}
               className="btn-lift rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-700 transition-colors hover:border-zinc-400 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-zinc-600"
             >
-              {copilotStatus === "loading" ? "Writing a draft…" : "Help me write"}
+              {copilotStatus === "loading" ? t("copilot.writing") : t("copilot.helpMeWrite")}
             </button>
             <span role="status" aria-live="polite" className={hintClass}>
               {copilotStatus === "loading"
-                ? "Asking Copilot for a first draft."
+                ? t("copilot.asking")
                 : copilotStatus === "error"
-                  ? "Couldn't write a draft just now. Try again."
+                  ? t("copilot.error")
                   : copilotStatus === "not-configured"
-                    ? "Copilot isn't configured yet — add GEMINI_API_KEY in Vercel."
-                    : "Rough notes are enough. Copilot drafts; you decide."}
+                    ? t("copilot.notConfigured")
+                    : t("copilot.hint")}
             </span>
           </div>
         ) : null}
 
         {draft !== null ? (
           <div className="rounded-xl border border-dashed border-zinc-300 bg-white/70 px-6 py-6 dark:border-zinc-700 dark:bg-zinc-950/60">
-            <p className={labelClass}>A first draft — yours to keep or change</p>
+            <p className={labelClass}>{t("copilot.draftTitle")}</p>
             <p className="mt-3 text-sm leading-6 whitespace-pre-line text-zinc-700 dark:text-zinc-300">
               {draft.draft}
             </p>
             {draft.title !== "" ? (
               <p className="mt-4 text-sm text-zinc-700 dark:text-zinc-300">
                 <span className="text-zinc-500 dark:text-zinc-400">
-                  Suggested title:{" "}
+                  {t("copilot.suggestedTitle")}{" "}
                 </span>
                 {draft.title}
               </p>
@@ -445,7 +449,7 @@ export function LogForm({
             {draft.pillar !== "" ? (
               <p className="mt-2 flex items-center gap-2 text-sm text-zinc-700 dark:text-zinc-300">
                 <span className="text-zinc-500 dark:text-zinc-400">
-                  Suggested pillar:
+                  {t("copilot.suggestedPillar")}
                 </span>
                 <span className="inline-flex items-center gap-2 rounded-full border border-zinc-300 px-3 py-1 text-xs uppercase tracking-widest text-zinc-500 dark:border-zinc-700 dark:text-zinc-400">
                   <span
@@ -459,7 +463,7 @@ export function LogForm({
             {draft.categories.length > 0 ? (
               <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-zinc-700 dark:text-zinc-300">
                 <span className="text-zinc-500 dark:text-zinc-400">
-                  Suggested categories:
+                  {t("copilot.suggestedCategories")}
                 </span>
                 {draft.categories.map((name) => {
                   const isNew = !categories.some(
@@ -474,7 +478,7 @@ export function LogForm({
                       {name}
                       {isNew ? (
                         <span className="text-[10px] tracking-widest text-accent">
-                          new
+                          {t("copilot.newMarker")}
                         </span>
                       ) : null}
                     </span>
@@ -484,7 +488,7 @@ export function LogForm({
             ) : null}
             {draft.questions.length > 0 ? (
               <div className="mt-4">
-                <p className={labelClass}>Something to sit with</p>
+                <p className={labelClass}>{t("copilot.questionsTitle")}</p>
                 <ul className="mt-2 flex flex-col gap-1">
                   {draft.questions.map((question) => (
                     <li
@@ -503,7 +507,7 @@ export function LogForm({
                 onClick={applyDraft}
                 className="btn-lift rounded-md bg-zinc-900 px-3 py-2 text-sm font-medium text-zinc-50 transition-colors hover:bg-zinc-800 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200"
               >
-                Use this draft
+                {t("copilot.useDraft")}
               </button>
               <button
                 type="button"
@@ -511,7 +515,7 @@ export function LogForm({
                 disabled={copilotStatus === "loading"}
                 className="btn-lift rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-700 transition-colors hover:border-zinc-400 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-zinc-600"
               >
-                Rewrite
+                {t("copilot.rewrite")}
               </button>
               <button
                 type="button"
@@ -521,7 +525,7 @@ export function LogForm({
                 }}
                 className="px-2 py-2 text-xs uppercase tracking-widest text-zinc-500 underline-offset-4 hover:underline dark:text-zinc-400"
               >
-                Dismiss
+                {t("copilot.dismiss")}
               </button>
             </div>
           </div>
@@ -535,20 +539,20 @@ export function LogForm({
           aria-busy={pending}
           className="btn-lift rounded-md bg-zinc-900 px-4 py-2.5 text-sm font-medium text-zinc-50 transition-colors hover:bg-zinc-800 disabled:opacity-60 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200"
         >
-          {pending ? "Saving…" : submitLabel}
+          {pending ? t("form.saving") : submitLabel}
         </button>
         <Link
           href={cancelHref}
           className="text-xs uppercase tracking-widest text-zinc-500 underline-offset-4 hover:underline dark:text-zinc-400"
         >
-          {cancelLabel}
+          {cancelText}
         </Link>
         <span
           role="status"
           aria-live="polite"
           className="text-xs text-zinc-500 dark:text-zinc-400"
         >
-          {pending ? "Saving. Keep this page open." : ""}
+          {pending ? t("form.savingNote") : ""}
         </span>
       </div>
     </form>

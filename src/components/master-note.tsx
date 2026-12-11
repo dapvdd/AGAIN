@@ -1,6 +1,8 @@
 import Image from "next/image";
 import { getLogDatesBetween, getLogsByDate } from "@/lib/logs";
 import { buildConsistency, consistencyWindow } from "@/lib/consistency";
+import { getLocale } from "@/lib/get-locale";
+import { t } from "@/lib/i18n";
 import { todayIso } from "@/lib/log-input";
 import { pickMasterLine } from "@/lib/master";
 
@@ -63,21 +65,25 @@ export async function MasterNote({
     date: today,
   });
 
+  // The line itself stays Indonesian — only the card's chrome (its label
+  // and the portrait's alt text) follows the UI language.
+  const locale = await getLocale();
+
   return (
     <aside
-      aria-label="A word from the Master"
+      aria-label={t(locale, "master.label")}
       className="anim-master mb-8 flex items-start gap-4 rounded-[2px] border border-zinc-200 bg-white px-4 py-4 dark:border-zinc-800 dark:bg-zinc-950"
     >
       <Image
         src="/images/master.jpg"
-        alt="The Master — an old hooded assassin, the keeper's teacher"
+        alt={t(locale, "master.alt")}
         width={1600}
         height={1600}
         className="h-16 w-16 shrink-0 rounded-[2px] object-cover"
       />
       <div className="min-w-0">
         <p className="text-[10px] uppercase tracking-[0.25em] text-zinc-500 dark:text-zinc-400">
-          The Master
+          {t(locale, "master.name")}
         </p>
         <p className="mt-1.5 text-sm leading-6 text-zinc-900 dark:text-zinc-50">
           {line}

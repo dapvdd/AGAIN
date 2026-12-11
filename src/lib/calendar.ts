@@ -7,23 +7,42 @@
  * the wrong month — the class of bug that only shows up in December.
  *
  * The week starts on Monday, and month names are fixed rather than
- * formatted, so the same input always renders the same output.
+ * formatted, so the same input always renders the same output. The names
+ * themselves are locale-aware (`en` by default): the arithmetic never reads
+ * the language, only the labels do.
  */
+import type { Locale } from "@/lib/i18n";
 
-const MONTH_NAMES = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-] as const;
+const MONTH_NAMES: Record<Locale, readonly string[]> = {
+  en: [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+  ],
+  id: [
+    "Januari",
+    "Februari",
+    "Maret",
+    "April",
+    "Mei",
+    "Juni",
+    "Juli",
+    "Agustus",
+    "September",
+    "Oktober",
+    "November",
+    "Desember",
+  ],
+};
 
 const MONTH_LENGTHS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31] as const;
 
@@ -36,6 +55,11 @@ export const WEEKDAY_LABELS = [
   "Sat",
   "Sun",
 ] as const;
+
+const WEEKDAY_LABELS_BY_LOCALE: Record<Locale, readonly string[]> = {
+  en: WEEKDAY_LABELS,
+  id: ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"],
+};
 
 export const MONTH_ABBREVIATIONS = [
   "Jan",
@@ -51,6 +75,24 @@ export const MONTH_ABBREVIATIONS = [
   "Nov",
   "Dec",
 ] as const;
+
+const MONTH_ABBREVIATIONS_BY_LOCALE: Record<Locale, readonly string[]> = {
+  en: MONTH_ABBREVIATIONS,
+  id: [
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "Mei",
+    "Jun",
+    "Jul",
+    "Agu",
+    "Sep",
+    "Okt",
+    "Nov",
+    "Des",
+  ],
+};
 
 const MONTH_PATTERN = /^(\d{4})-(0[1-9]|1[0-2])$/;
 const DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -191,8 +233,18 @@ export function formatMonth(month: CalendarMonth): string {
   return `${month.year}-${pad2(month.month)}`;
 }
 
-export function monthLabel(month: CalendarMonth): string {
-  return `${MONTH_NAMES[month.month - 1]} ${month.year}`;
+export function monthLabel(month: CalendarMonth, locale: Locale = "en"): string {
+  return `${MONTH_NAMES[locale][month.month - 1]} ${month.year}`;
+}
+
+/** Monday-first weekday abbreviations in the request's language. */
+export function weekdayLabels(locale: Locale): readonly string[] {
+  return WEEKDAY_LABELS_BY_LOCALE[locale];
+}
+
+/** Month abbreviations in the request's language, for the heatmap's ticks. */
+export function monthAbbreviations(locale: Locale): readonly string[] {
+  return MONTH_ABBREVIATIONS_BY_LOCALE[locale];
 }
 
 export function isSameMonth(a: CalendarMonth, b: CalendarMonth): boolean {

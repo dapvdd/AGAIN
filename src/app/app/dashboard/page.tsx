@@ -3,11 +3,14 @@ import Image from "next/image";
 import Link from "next/link";
 import { MasterNote } from "@/components/master-note";
 import { requireUser } from "@/lib/auth";
+import { getLocale } from "@/lib/get-locale";
+import { t, type Locale } from "@/lib/i18n";
 import { getLogDatesBetween } from "@/lib/logs";
 import { todayIso } from "@/lib/log-input";
 import {
-  MONTH_ABBREVIATIONS,
+  monthAbbreviations,
   monthOfDate,
+  weekdayLabels,
 } from "@/lib/calendar";
 import {
   CONSISTENCY_WEEKS,
@@ -30,11 +33,15 @@ import { formatLoggedOn } from "@/lib/format";
  * not a red mark: a missed day is not a failure, and a page that treated it
  * like one would be measuring guilt rather than consistency.
  */
-export const metadata = { title: "Consistency" };
+export async function generateMetadata() {
+  const locale = await getLocale();
+  return { title: t(locale, "consistency.title") };
+}
 
 export default async function DashboardPage() {
   await requireUser();
 
+  const locale = await getLocale();
   const today = todayIso();
   const window = consistencyWindow(today);
   const dates =
@@ -52,14 +59,13 @@ export default async function DashboardPage() {
       <header className="flex flex-wrap items-end justify-between gap-4 pb-8">
         <div>
           <p className="text-xs uppercase tracking-[0.25em] text-zinc-500 dark:text-zinc-400">
-            Consistency
+            {t(locale, "consistency.overline")}
           </p>
           <h1 className="mt-4 text-4xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
-            Keep showing up.
+            {t(locale, "consistency.heading")}
           </h1>
           <p className="mt-3 max-w-md text-sm leading-6 text-zinc-600 dark:text-zinc-400">
-            Each square is one day; the darker it is, the more you wrote on it.
-            Days that have not happened yet stay blank.
+            {t(locale, "consistency.intro")}
           </p>
         </div>
 
@@ -68,7 +74,7 @@ export default async function DashboardPage() {
             href={`/app/logs/new?date=${today}`}
             className="btn-lift shrink-0 rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-zinc-50 transition-colors hover:bg-zinc-800 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200"
           >
-            Log today
+            {t(locale, "consistency.logToday")}
           </Link>
           {/* The ridgeline: one small ink landscape, top-right beside the
               title. It is a quiet picture for a quiet page — it sits next to
@@ -89,29 +95,29 @@ export default async function DashboardPage() {
           a full-width row of four identical boxes was the flattest thing on
           this page. */}
       <div className="grid gap-12 lg:grid-cols-5 lg:gap-10">
-        <section aria-label="Totals" className="lg:col-span-2">
+        <section aria-label={t(locale, "consistency.totals")} className="lg:col-span-2">
           <h2 className="text-xs uppercase tracking-[0.25em] text-zinc-500 dark:text-zinc-400">
-            Totals
+            {t(locale, "consistency.totals")}
           </h2>
           <div className="mt-4 grid grid-cols-2 gap-px border border-zinc-200 bg-zinc-200 dark:border-zinc-800 dark:bg-zinc-800">
-            <Stat label="Current streak" value={consistency.currentStreak} unit="days" />
+            <Stat label={t(locale, "consistency.currentStreak")} value={consistency.currentStreak} unit={t(locale, "consistency.unitDays")} />
             <Stat
-              label="Longest run"
+              label={t(locale, "consistency.longestRun")}
               value={consistency.longestStreak}
-              unit="days"
+              unit={t(locale, "consistency.unitDays")}
             />
             <Stat
-              label="Days logged"
+              label={t(locale, "consistency.daysLogged")}
               value={consistency.daysLogged}
-              unit={`of ${consistency.windowDays}`}
+              unit={t(locale, "consistency.unitOf", { total: consistency.windowDays })}
             />
             <Stat
-              label="This month"
+              label={t(locale, "consistency.thisMonth")}
               value={consistency.thisMonth}
               unit={
                 consistency.lastMonth === 0
-                  ? "entries"
-                  : `entries · ${consistency.lastMonth} last month`
+                  ? t(locale, "consistency.unitEntries")
+                  : t(locale, "consistency.unitEntriesLastMonth", { count: consistency.lastMonth })
               }
             />
           </div>
@@ -120,26 +126,25 @@ export default async function DashboardPage() {
         <section className="border-t border-zinc-200 pt-8 lg:col-span-3 lg:border-t-0 lg:pt-0 dark:border-zinc-800">
           <div className="flex flex-wrap items-baseline justify-between gap-4">
             <h2 className="text-xs uppercase tracking-[0.25em] text-zinc-500 dark:text-zinc-400">
-              Last {CONSISTENCY_WEEKS} weeks
+              {t(locale, "consistency.lastWeeks", { count: CONSISTENCY_WEEKS })}
             </h2>
             <p className="text-xs text-zinc-500 dark:text-zinc-400">
-              {consistency.entriesLogged}{" "}
-              {consistency.entriesLogged === 1 ? "entry" : "entries"} written
+              {t(locale, consistency.entriesLogged === 1 ? "consistency.entriesWritten" : "consistency.entriesWrittenPlural", { count: consistency.entriesLogged })}
             </p>
           </div>
 
           {consistency.weeks.length === 0 ? (
             <p className="mt-6 text-sm leading-7 text-zinc-500 dark:text-zinc-400">
-              Nothing to measure yet.
+              {t(locale, "consistency.nothingToMeasure")}
             </p>
           ) : (
             <div className="mt-6 flex gap-2">
-              <WeekdayGutter />
+              <WeekdayGutter locale={locale} />
 
               <div className="min-w-0 flex-1 overflow-x-auto pb-1">
                 <div
                   role="img"
-                  aria-label={summary(consistency.daysLogged, consistency.entriesLogged, consistency.windowDays)}
+                  aria-label={summary(consistency.daysLogged, consistency.entriesLogged, consistency.windowDays, locale)}
                 >
                   <div className="flex min-w-max gap-1 pb-1">
                     {consistency.weeks.map((week, index) => (
@@ -147,7 +152,7 @@ export default async function DashboardPage() {
                         key={week.start}
                         className="w-3 shrink-0 text-[10px] uppercase tracking-widest text-zinc-400 dark:text-zinc-600"
                       >
-                        {monthTick(week, consistency.weeks[index - 1])}
+                        {monthTick(week, consistency.weeks[index - 1], locale)}
                       </span>
                     ))}
                   </div>
@@ -162,7 +167,7 @@ export default async function DashboardPage() {
                         {week.days.map((day) => (
                           <span
                             key={day.date}
-                            title={cellTitle(day)}
+                            title={cellTitle(day, locale)}
                             className={`h-3 w-3 rounded-[2px] ${tone(day)}`}
                           />
                         ))}
@@ -174,7 +179,7 @@ export default async function DashboardPage() {
             </div>
           )}
 
-          <Legend />
+          <Legend locale={locale} />
         </section>
       </div>
     </main>
@@ -209,29 +214,30 @@ function Stat({
  * Monday, Wednesday, Friday: enough orientation to read the columns without
  * repeating the same word seven times.
  */
-function WeekdayGutter() {
+function WeekdayGutter({ locale }: { locale: Locale }) {
+  const labels = weekdayLabels(locale);
   return (
     <div
       aria-hidden="true"
       className="grid shrink-0 grid-rows-7 gap-1 pt-5 text-[10px] uppercase leading-3 text-zinc-400 dark:text-zinc-600"
     >
-      {["Mon", "", "Wed", "", "Fri", "", ""].map((label, index) => (
+      {[labels[0], "", labels[2], "", labels[4], "", ""].map((label, index) => (
         <span key={index}>{label}</span>
       ))}
     </div>
   );
 }
 
-function Legend() {
+function Legend({ locale }: { locale: Locale }) {
   return (
     <div className="mt-6 flex items-center gap-2 text-[10px] uppercase tracking-widest text-zinc-400 dark:text-zinc-500">
-      <span>Fewer</span>
+      <span>{t(locale, "consistency.fewer")}</span>
       {["bg-zinc-200 dark:bg-zinc-800", "bg-heat-1", "bg-heat-2", "bg-heat-3", "bg-heat-4"].map(
         (tone) => (
           <span key={tone} className={`h-3 w-3 rounded-[2px] ${tone}`} />
         ),
       )}
-      <span>More</span>
+      <span>{t(locale, "consistency.more")}</span>
     </div>
   );
 }
@@ -269,15 +275,15 @@ function fill(count: number): string {
   }
 }
 
-function cellTitle(day: ConsistencyDay): string {
+function cellTitle(day: ConsistencyDay, locale: Locale): string {
   if (day.future) {
-    return `${formatLoggedOn(day.date)} — not yet`;
+    return `${formatLoggedOn(day.date, locale)} — ${t(locale, "consistency.notYet")}`;
   }
-  return `${formatLoggedOn(day.date)} — ${day.count} ${day.count === 1 ? "log" : "logs"}`;
+  return `${formatLoggedOn(day.date, locale)} — ${t(locale, day.count === 1 ? "consistency.cellLogs" : "consistency.cellLogsPlural", { count: day.count })}`;
 }
 
 /** The month a column belongs to, labelled once where the month turns over. */
-function monthTick(week: ConsistencyWeek, previous: ConsistencyWeek | undefined): string {
+function monthTick(week: ConsistencyWeek, previous: ConsistencyWeek | undefined, locale: Locale): string {
   const month = monthOfDate(week.start);
   if (month === null) {
     return "";
@@ -288,9 +294,9 @@ function monthTick(week: ConsistencyWeek, previous: ConsistencyWeek | undefined)
       return "";
     }
   }
-  return MONTH_ABBREVIATIONS[month.month - 1];
+  return monthAbbreviations(locale)[month.month - 1];
 }
 
-function summary(daysLogged: number, entriesLogged: number, windowDays: number): string {
-  return `Consistency over the last ${windowDays} days: ${daysLogged} days written, ${entriesLogged} entries.`;
+function summary(daysLogged: number, entriesLogged: number, windowDays: number, locale: Locale): string {
+  return t(locale, "consistency.summary", { days: windowDays, logged: daysLogged, entries: entriesLogged });
 }

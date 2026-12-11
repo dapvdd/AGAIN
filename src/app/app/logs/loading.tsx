@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { getLocale } from "@/lib/get-locale";
+import { t } from "@/lib/i18n";
 
 /**
  * Loading state for log viewing and editing routes (/app/logs/*).
@@ -8,19 +10,21 @@ import Link from "next/link";
  * - Article skeleton with date/pillar tag line, title bar, and note body lines
  * - Footer actions placeholder
  */
-export default function LogLoading() {
+export default async function LogLoading() {
+  const locale = await getLocale();
+
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-6 py-12 sm:px-8">
       <Link
         href="/app"
         className="text-xs uppercase tracking-widest text-zinc-500 underline-offset-4 hover:underline dark:text-zinc-400"
       >
-        Back to logs
+        {t(locale, "logs.detail.back")}
       </Link>
 
       <article
         role="status"
-        aria-label="Loading log"
+        aria-label={t(locale, "loading.log")}
         className="pt-10 animate-pulse"
       >
         <div className="h-3 w-40 rounded bg-zinc-100 dark:bg-zinc-900" />
@@ -37,7 +41,7 @@ export default function LogLoading() {
           <div className="h-3 w-28 rounded bg-zinc-100 dark:bg-zinc-900" />
         </div>
 
-        <span className="sr-only">Loading log…</span>
+        <span className="sr-only">{t(locale, "loading.log")}</span>
       </article>
     </main>
   );

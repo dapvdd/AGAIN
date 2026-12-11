@@ -2,15 +2,21 @@ import type { CSSProperties } from "react";
 import Link from "next/link";
 import { MasterNote } from "@/components/master-note";
 import { requireUser } from "@/lib/auth";
+import { getLocale } from "@/lib/get-locale";
+import { t } from "@/lib/i18n";
 import { getPillars, getRecentLogs, RECENT_LOGS_LIMIT } from "@/lib/logs";
 import { firstLine, formatLoggedOn, singleParam } from "@/lib/format";
 import { pillarDotClass } from "@/lib/pillars";
 
-export const metadata = { title: "Logs" };
+export async function generateMetadata() {
+  const locale = await getLocale();
+  return { title: t(locale, "logs.title") };
+}
 
 export default async function AppPage(props: PageProps<"/app">) {
   await requireUser();
 
+  const locale = await getLocale();
   const params = await props.searchParams;
   const pillarParam = singleParam(params.pillar);
 
@@ -50,25 +56,24 @@ export default async function AppPage(props: PageProps<"/app">) {
       <header className="flex flex-wrap items-center justify-between gap-4 pb-8">
         <div>
           <h1 className="text-4xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
-            Logs
+            {t(locale, "logs.title")}
           </h1>
           <p className="mt-3 max-w-md text-sm leading-6 text-zinc-600 dark:text-zinc-400">
-            Everything you have written, newest first. Filter by pillar to see
-            one part of your life at a time.
+            {t(locale, "logs.intro")}
           </p>
         </div>
         <Link
           href="/app/logs/new"
           className="btn-lift rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-zinc-50 transition-colors hover:bg-zinc-800 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200"
         >
-          Add log
+          {t(locale, "logs.addLog")}
         </Link>
       </header>
 
       <MasterNote />
 
       <nav
-        aria-label="Filter by pillar"
+        aria-label={t(locale, "logs.filterByPillar")}
         className="flex flex-wrap gap-2 pb-6"
       >
         <Link
@@ -76,7 +81,7 @@ export default async function AppPage(props: PageProps<"/app">) {
           className={pillClass(!pillarFilter)}
           aria-current={!pillarFilter ? "page" : undefined}
         >
-          All
+          {t(locale, "logs.all")}
         </Link>
         {pillars.map((pillar) => (
           <Link
@@ -98,18 +103,24 @@ export default async function AppPage(props: PageProps<"/app">) {
         <section className="rounded-xl border border-dashed border-zinc-300 bg-white/70 px-6 py-10 sm:px-10 dark:border-zinc-700 dark:bg-zinc-950/60">
           <h2 className="text-lg font-medium text-zinc-900 dark:text-zinc-50">
             {activePillar
-              ? `No ${activePillar.label.toLowerCase()} logs yet.`
-              : "Nothing logged yet."}
+              ? t(locale, "logs.emptyPillar", {
+                  // English lowercases the pillar ("No gym logs yet.");
+                  // Indonesian keeps the pillar name as it stands.
+                  pillar:
+                    locale === "id"
+                      ? activePillar.label
+                      : activePillar.label.toLowerCase(),
+                })
+              : t(locale, "logs.empty")}
           </h2>
           <p className="mt-2 max-w-md text-sm leading-6 text-zinc-600 dark:text-zinc-400">
-            The archive starts with one honest entry. Whatever today looks
-            like, it is worth writing down.
+            {t(locale, "logs.emptyBody")}
           </p>
           <Link
             href="/app/logs/new"
             className="btn-lift mt-6 inline-block rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-zinc-50 transition-colors hover:bg-zinc-800 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200"
           >
-            Write the first log
+            {t(locale, "logs.writeFirst")}
           </Link>
         </section>
       ) : (
@@ -131,7 +142,7 @@ export default async function AppPage(props: PageProps<"/app">) {
                   className="group flex flex-col gap-2 py-6 sm:flex-row sm:gap-6"
                 >
                   <p className="font-mono text-xs uppercase tracking-widest text-zinc-500 sm:w-40 sm:shrink-0 dark:text-zinc-400">
-                    {formatLoggedOn(log.logged_on)}
+                    {formatLoggedOn(log.logged_on, locale)}
                   </p>
                   <div className="min-w-0">
                     <p className="text-sm font-medium text-zinc-900 group-hover:underline dark:text-zinc-50">

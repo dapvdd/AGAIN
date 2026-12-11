@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { Instrument_Sans, Spline_Sans_Mono } from "next/font/google";
+import { LanguageProvider } from "@/components/language-provider";
+import { getLocale } from "@/lib/get-locale";
 import "./globals.css";
 
 /**
@@ -28,13 +30,21 @@ export const metadata: Metadata = {
   description: "If today fails, start AGAIN. A personal life tracker and searchable life archive.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  // The request's language, read from the cookie the toggle writes (or the
+  // browser's Accept-Language on a first visit): the first paint already
+  // speaks the right language, and the provider seeds every client component
+  // underneath with the same one.
+  const locale = await getLocale();
+
   return (
     <html
-      lang="en"
+      lang={locale}
       className={`${instrumentSans.variable} ${splineSansMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        <LanguageProvider initialLocale={locale}>{children}</LanguageProvider>
+      </body>
     </html>
   );
 }

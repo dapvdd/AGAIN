@@ -5,10 +5,12 @@ import { useSearchParams } from "next/navigation";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { signInErrorMessage } from "@/lib/auth-messages";
 import { safeNextPath } from "@/lib/redirect";
+import { useLanguage } from "@/components/language-provider";
 
 type Mode = "signin" | "signup";
 
 export function LoginForm() {
+  const { t, locale } = useLanguage();
   const searchParams = useSearchParams();
   const [mode, setMode] = useState<Mode>("signin");
   const [error, setError] = useState<string | null>(null);
@@ -58,16 +60,14 @@ export function LoginForm() {
         });
         if (signUpError) {
           console.error("Sign-up failed:", signUpError.message);
-          setError(signInErrorMessage(signUpError));
+          setError(signInErrorMessage(signUpError, locale));
           return;
         }
         if (data.session) {
           hardNavigate(redirectTo);
           return;
         }
-        setInfo(
-          "Account created. Check your email to confirm your address before signing in.",
-        );
+        setInfo(t("auth.accountCreated"));
         setMode("signin");
         return;
       }
@@ -78,14 +78,14 @@ export function LoginForm() {
       });
       if (signInError) {
         console.error("Sign-in failed:", signInError.message);
-        setError(signInErrorMessage(signInError));
+        setError(signInErrorMessage(signInError, locale));
         return;
       }
 
       hardNavigate(redirectTo);
     } catch (err) {
       console.error("Sign-in request failed:", err);
-      setError(signInErrorMessage(err instanceof Error ? err : null));
+      setError(signInErrorMessage(err instanceof Error ? err : null, locale));
     } finally {
       inFlight.current = false;
       setPending(false);
@@ -125,7 +125,7 @@ export function LoginForm() {
           htmlFor="password"
           className="text-xs uppercase tracking-widest text-zinc-500 dark:text-zinc-400"
         >
-          Password
+          {t("auth.password")}
         </label>
         <input
           id="password"
@@ -156,10 +156,10 @@ export function LoginForm() {
         className="btn-lift mt-2 rounded-md bg-zinc-900 px-4 py-2.5 text-sm font-medium text-zinc-50 transition-colors hover:bg-zinc-800 disabled:opacity-60 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200"
       >
         {pending
-          ? "Working…"
+          ? t("auth.working")
           : mode === "signin"
-            ? "Sign in"
-            : "Create account"}
+            ? t("auth.signIn")
+            : t("auth.createAccount")}
       </button>
 
       <button
@@ -167,9 +167,7 @@ export function LoginForm() {
         onClick={toggleMode}
         className="text-xs tracking-wide text-zinc-500 underline-offset-4 hover:underline dark:text-zinc-400"
       >
-        {mode === "signin"
-          ? "No account? Sign up"
-          : "Have an account? Sign in"}
+        {mode === "signin" ? t("auth.noAccount") : t("auth.haveAccount")}
       </button>
     </form>
   );

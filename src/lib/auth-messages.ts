@@ -7,6 +7,7 @@
  * implementation detail. Unknown errors fall back to a neutral sentence while
  * the caller keeps the original in the console.
  */
+import { t, type Locale } from "@/lib/i18n";
 
 interface AuthErrorLike {
   message?: string;
@@ -14,9 +15,12 @@ interface AuthErrorLike {
   status?: number;
 }
 
-export function signInErrorMessage(error: AuthErrorLike | null | undefined): string {
+export function signInErrorMessage(
+  error: AuthErrorLike | null | undefined,
+  locale: Locale = "en",
+): string {
   if (!error) {
-    return "Sign-in failed. Try again.";
+    return t(locale, "auth.error.failed");
   }
 
   const code = (error.code ?? "").toLowerCase();
@@ -24,11 +28,11 @@ export function signInErrorMessage(error: AuthErrorLike | null | undefined): str
   const status = error.status ?? 0;
 
   if (code === "invalid_credentials" || message.includes("invalid login credentials")) {
-    return "Wrong email or password.";
+    return t(locale, "auth.error.wrongCredentials");
   }
 
   if (code === "email_not_confirmed" || message.includes("email not confirmed")) {
-    return "Confirm your email address first. Check your inbox for the link.";
+    return t(locale, "auth.error.emailNotConfirmed");
   }
 
   if (
@@ -37,20 +41,20 @@ export function signInErrorMessage(error: AuthErrorLike | null | undefined): str
     status === 429 ||
     message.includes("rate limit")
   ) {
-    return "Too many attempts. Wait a minute and try again.";
+    return t(locale, "auth.error.rateLimit");
   }
 
   if (code === "user_already_exists" || message.includes("already registered")) {
-    return "That email already has an account. Sign in instead.";
+    return t(locale, "auth.error.alreadyExists");
   }
 
   if (code === "weak_password" || message.includes("password should be")) {
-    return "That password is too weak. Use at least 8 characters.";
+    return t(locale, "auth.error.weakPassword");
   }
 
   if (message.includes("fetch") || message.includes("network") || message.includes("failed to fetch")) {
-    return "Could not reach the server. Check your connection and try again.";
+    return t(locale, "auth.error.network");
   }
 
-  return "Sign-in failed. Try again.";
+  return t(locale, "auth.error.failed");
 }

@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { getLocale } from "@/lib/get-locale";
+import { t } from "@/lib/i18n";
 import { isUuid } from "@/lib/log-input";
 import {
   validateCategoryName,
@@ -26,17 +28,15 @@ import {
 
 const UNIQUE_VIOLATION = "23505";
 
-const NAME_TAKEN = "You already have a category with that name.";
-const NOT_FOUND = "That category no longer exists.";
-
 export async function createCategory(
   _previous: CategoryResult,
   formData: FormData,
 ): Promise<CategoryResult> {
   await requireUser();
 
+  const locale = await getLocale();
   const name = readName(formData);
-  const invalid = validateCategoryName(name);
+  const invalid = validateCategoryName(name, locale);
   if (invalid !== null) {
     return fail({ name: invalid });
   }
@@ -52,8 +52,8 @@ export async function createCategory(
   if (error !== null) {
     return fail(
       error.code === UNIQUE_VIOLATION
-        ? { name: NAME_TAKEN }
-        : { form: "That category could not be created. Try again." },
+        ? { name: t(locale, "categories.error.taken") }
+        : { form: t(locale, "categories.error.create") },
     );
   }
 
@@ -67,13 +67,14 @@ export async function renameCategory(
 ): Promise<CategoryResult> {
   await requireUser();
 
+  const locale = await getLocale();
   const categoryId = readString(formData, "category_id");
   if (!isUuid(categoryId)) {
-    return fail({ form: NOT_FOUND });
+    return fail({ form: t(locale, "categories.error.notFound") });
   }
 
   const name = readName(formData);
-  const invalid = validateCategoryName(name);
+  const invalid = validateCategoryName(name, locale);
   if (invalid !== null) {
     return fail({ name: invalid });
   }
@@ -89,8 +90,8 @@ export async function renameCategory(
   if (error !== null) {
     return fail(
       error.code === UNIQUE_VIOLATION
-        ? { name: NAME_TAKEN }
-        : { form: "That category could not be renamed. Try again." },
+        ? { name: t(locale, "categories.error.taken") }
+        : { form: t(locale, "categories.error.rename") },
     );
   }
 
@@ -98,7 +99,7 @@ export async function renameCategory(
   // (or it has since been deleted), which is not a rename to report as done.
   // A guessed id is therefore indistinguishable from a nonexistent one.
   if (data === null) {
-    return fail({ form: NOT_FOUND });
+    return fail({ form: t(locale, "categories.error.notFound") });
   }
 
   // Renaming a category to its own name in another case ("Work" -> "work") is

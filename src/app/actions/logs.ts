@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireUser } from "@/lib/auth";
+import { getLocale } from "@/lib/get-locale";
+import { t, type Locale } from "@/lib/i18n";
 import { getPillars } from "@/lib/logs";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import {
@@ -41,7 +43,7 @@ export async function createLog(
   try {
     result = await saveLog(null, formData);
   } catch {
-    return { errors: { form: "The log could not be saved. Try again." } };
+    return { errors: { form: t(await getLocale(), "form.error.save") } };
   }
 
   if (!result.ok) {
@@ -60,14 +62,14 @@ export async function updateLog(
 
   const logId = readString(formData, "log_id");
   if (!isUuid(logId)) {
-    return { errors: { form: "That log could not be found." } };
+    return { errors: { form: t(await getLocale(), "form.error.notFound") } };
   }
 
   let result: SaveResult;
   try {
     result = await saveLog(logId, formData);
   } catch {
-    return { errors: { form: "The log could not be saved. Try again." } };
+    return { errors: { form: t(await getLocale(), "form.error.save") } };
   }
 
   if (!result.ok) {
@@ -110,6 +112,7 @@ async function saveLog(
   formData: FormData,
 ): Promise<SaveResult> {
   const supabase = await createSupabaseServerClient();
+  const locale: Locale = await getLocale();
 
   const input = readLogInput(formData);
 
@@ -120,13 +123,13 @@ async function saveLog(
       ? []
       : (await getPillars()).map((pillar) => pillar.key);
 
-  const errors = validateLogInput(input, pillarKeys);
+  const errors = validateLogInput(input, pillarKeys, locale);
   if (Object.keys(errors).length > 0) {
     return { ok: false, errors };
   }
 
   // Only after validation: an invalid entry must not leave a category behind.
-  const categories = await prepareCategories(supabase, input);
+  const categories = await prepareCategories(supabase, input, locale);
   if (categories.error) {
     return { ok: false, errors: { categories: categories.error } };
   }
@@ -166,10 +169,10 @@ async function saveLog(
       if (existing.data) {
         id = (existing.data as { id: string }).id;
       } else {
-        return { ok: false, errors: { form: "The log could not be saved." } };
+        return { ok: false, errors: { form: t(locale, "form.error.saveShort") } };
       }
     } else if (error || !data) {
-      return { ok: false, errors: { form: "The log could not be saved." } };
+      return { ok: false, errors: { form: t(locale, "form.error.saveShort") } };
     } else {
       id = (data as { id: string }).id;
     }
@@ -181,14 +184,14 @@ async function saveLog(
       .select("id");
 
     if (error) {
-      return { ok: false, errors: { form: "The log could not be saved." } };
+      return { ok: false, errors: { form: t(locale, "form.error.saveShort") } };
     }
 
     // RLS filtered the update: no row back means it is not the caller's log
     // (or it has since been deleted), which is not something to report as a
     // successful save.
     if (!data || data.length === 0) {
-      return { ok: false, errors: { form: "That log no longer exists." } };
+      return { ok: false, errors: { form: t(locale, "form.error.noLongerExists") } };
     }
   }
 
@@ -205,7 +208,7 @@ async function saveLog(
     if (clearError) {
       return {
         ok: false,
-        errors: { form: "The categories could not be updated." },
+        errors: { form: t(locale, "form.error.categoriesUpdate") },
       };
     }
   }
@@ -226,7 +229,7 @@ async function saveLog(
       return {
         ok: false,
         errors: {
-          form: "The log was saved, but its categories could not be attached.",
+          form: t(locale, "form.error.categoriesAttach"),
         },
       };
     }
@@ -244,6 +247,7 @@ async function saveLog(
 async function prepareCategories(
   supabase: SupabaseClient,
   input: LogInput,
+  locale: Locale,
 ): Promise<{ ids: string[]; error?: string }> {
   const ids = new Set<string>();
 
@@ -253,14 +257,14 @@ async function prepareCategories(
       continue;
     }
     if (!isUuid(id)) {
-      return { ids: [], error: "One of the selected categories is not valid." };
+      return { ids: [], error: t(locale, "form.error.categoryInvalid") };
     }
     ids.add(id);
   }
 
   if (input.newCategories.length > 0) {
     for (const name of input.newCategories) {
-      const created = await ensureCategory(supabase, name);
+      const created = await ensureCategory(supabase, name, locale);
       if ("error" in created) {
         return { ids: [], error: created.error };
       }
@@ -278,13 +282,13 @@ async function prepareCategories(
     .in("id", [...ids]);
 
   if (error) {
-    return { ids: [], error: "Your categories could not be read." };
+    return { ids: [], error: t(locale, "form.error.categoriesRead") };
   }
 
   // RLS means this query can only ever return the caller's own categories, so
   // a foreign id shows up as a count that does not add up.
   if ((data ?? []).length !== ids.size) {
-    return { ids: [], error: "One or more categories are not yours." };
+    return { ids: [], error: t(locale, "form.error.categoriesNotYours") };
   }
 
   return { ids: [...ids] };
@@ -299,16 +303,19 @@ async function prepareCategories(
 async function ensureCategory(
   supabase: SupabaseClient,
   name: string,
+  locale: Locale,
 ): Promise<{ id: string } | { error: string }> {
   const trimmed = name.trim();
 
   if (trimmed.length === 0) {
-    return { error: "A category needs a name." };
+    return { error: t(locale, "form.error.categoryNameNeeded") };
   }
 
   if (trimmed.length > CATEGORY_NAME_MAX_LENGTH) {
     return {
-      error: `Keep a category name under ${CATEGORY_NAME_MAX_LENGTH} characters.`,
+      error: t(locale, "form.error.categoryName", {
+        max: CATEGORY_NAME_MAX_LENGTH,
+      }),
     };
   }
 
@@ -323,12 +330,12 @@ async function ensureCategory(
   }
 
   if (error?.code !== UNIQUE_VIOLATION) {
-    return { error: "That category could not be created." };
+    return { error: t(locale, "form.error.categoryCreate") };
   }
 
   const existing = await findCategoryByName(supabase, trimmed);
   if (existing === null) {
-    return { error: "That category could not be created." };
+    return { error: t(locale, "form.error.categoryCreate") };
   }
 
   return { id: existing };

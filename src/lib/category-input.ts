@@ -15,6 +15,7 @@
 // input rules, and the log form still imports it from there. The category
 // surface gets one import site of its own without moving anything.
 import { CATEGORY_NAME_MAX_LENGTH } from "@/lib/log-input";
+import { t, type Locale } from "@/lib/i18n";
 
 export { CATEGORY_NAME_MAX_LENGTH };
 
@@ -46,15 +47,20 @@ export const INITIAL_CATEGORY_RESULT: CategoryResult = { ok: true, saved: false 
  * `categories_user_lower_name_key` index, so a pre-check would be a race that
  * two requests can both pass; the write below is what reports the collision.
  */
-export function validateCategoryName(raw: string): string | null {
+export function validateCategoryName(
+  raw: string,
+  locale: Locale = "en",
+): string | null {
   const name = raw.trim();
 
   if (name === "") {
-    return "A category needs a name.";
+    return t(locale, "categories.error.nameNeeded");
   }
 
   if (name.length > CATEGORY_NAME_MAX_LENGTH) {
-    return `Keep a category name under ${CATEGORY_NAME_MAX_LENGTH} characters.`;
+    return t(locale, "categories.error.nameLong", {
+      max: CATEGORY_NAME_MAX_LENGTH,
+    });
   }
 
   return null;

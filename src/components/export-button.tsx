@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useLanguage } from "@/components/language-provider";
 
 /**
  * Export is a download, not a page. Fetching the document here means a failed
@@ -11,6 +12,7 @@ import { useState } from "react";
  * has no room to spare on a laptop.
  */
 export function ExportButton() {
+  const { t } = useLanguage();
   const [working, setWorking] = useState(false);
   const [message, setMessage] = useState("");
 
@@ -19,7 +21,7 @@ export function ExportButton() {
       return;
     }
     setWorking(true);
-    setMessage("Preparing export…");
+    setMessage(t("export.preparing"));
 
     try {
       const response = await fetch("/api/export", {
@@ -28,13 +30,13 @@ export function ExportButton() {
       });
 
       if (response.status === 401) {
-        setMessage("Sign in again to export.");
+        setMessage(t("export.signInAgain"));
         return;
       }
 
       const contentType = response.headers.get("content-type") ?? "";
       if (!response.ok || !contentType.includes("application/json")) {
-        setMessage("The archive could not be exported. Try again.");
+        setMessage(t("export.failed"));
         return;
       }
 
@@ -52,9 +54,9 @@ export function ExportButton() {
       anchor.remove();
       setTimeout(() => URL.revokeObjectURL(url), 0);
 
-      setMessage("Archive downloaded.");
+      setMessage(t("export.downloaded"));
     } catch {
-      setMessage("The archive could not be exported. Try again.");
+      setMessage(t("export.failed"));
     } finally {
       setWorking(false);
     }
@@ -69,7 +71,7 @@ export function ExportButton() {
         aria-busy={working}
         className="text-xs uppercase tracking-widest text-zinc-500 underline-offset-4 hover:underline disabled:opacity-60 dark:text-zinc-400"
       >
-        Export
+        {t("export.label")}
       </button>
       {message ? (
         <span

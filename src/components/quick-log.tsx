@@ -10,6 +10,7 @@ import {
 import Link from "next/link";
 import { createLog } from "@/app/actions/logs";
 import { formatHumanDay } from "@/lib/format";
+import { useLanguage } from "@/components/language-provider";
 import {
   EMPTY_LOG_FORM_STATE,
   type LogFormState,
@@ -35,6 +36,7 @@ interface QuickLogProps {
 }
 
 export function QuickLog({ pillars, initialOpen = false }: QuickLogProps) {
+  const { t } = useLanguage();
   const [open, setOpen] = useState(initialOpen);
   const close = useCallback(() => setOpen(false), []);
   const toggle = useCallback(() => setOpen((o) => !o), []);
@@ -78,10 +80,10 @@ export function QuickLog({ pillars, initialOpen = false }: QuickLogProps) {
         onClick={toggle}
         aria-expanded={open}
         aria-controls="quick-log-panel"
-        aria-label={open ? "Close quick log" : "Open quick log"}
+        aria-label={open ? t("quick.close") : t("quick.open")}
         className="shrink-0 rounded-md bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-50 transition-colors hover:bg-zinc-800 focus-visible:ring-2 focus-visible:ring-zinc-400 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200 dark:focus-visible:ring-zinc-500 dark:focus-visible:ring-offset-zinc-950 sm:px-4 sm:py-2 sm:text-sm"
       >
-        Log
+        {t("quick.logButton")}
       </button>
 
       {open ? (
@@ -100,14 +102,14 @@ export function QuickLog({ pillars, initialOpen = false }: QuickLogProps) {
               id="quick-log-title"
               className="text-xs uppercase tracking-widest text-zinc-500 dark:text-zinc-400"
             >
-              Quick log
+              {t("quick.title")}
             </h2>
             <button
               type="button"
               onClick={close}
               className="text-xs uppercase tracking-widest text-zinc-500 underline-offset-4 hover:text-zinc-900 hover:underline dark:text-zinc-400 dark:hover:text-zinc-100"
             >
-              Done
+              {t("quick.done")}
             </button>
           </div>
           <QuickLogForm pillars={pillars} defaults={defaults} />
@@ -137,6 +139,7 @@ interface QuickLogFormProps {
 const EMPTY_STATE: LogFormState = { errors: {} };
 
 export function QuickLogForm({ pillars, defaults }: QuickLogFormProps) {
+  const { t, locale } = useLanguage();
   const [state, formAction, pending] = useActionState(
     quickLogAction,
     EMPTY_STATE,
@@ -150,7 +153,7 @@ export function QuickLogForm({ pillars, defaults }: QuickLogFormProps) {
       : state.errors.form ??
         state.errors.body ??
         state.errors.loggedOn ??
-        "Could not save. Try again.";
+        t("quick.saveError");
 
   const [idempotencyKey] = useState(() => generateUuid());
   const [day, setDay] = useState(defaults.loggedOn);
@@ -171,7 +174,7 @@ export function QuickLogForm({ pillars, defaults }: QuickLogFormProps) {
       {/* Day — the native field plus an unambiguous label. */}
       <div className="flex flex-wrap items-center gap-2">
         <label htmlFor="quick-logged_on" className="sr-only">
-          Day
+          {t("quick.dayLabel")}
         </label>
         <input
           id="quick-logged_on"
@@ -183,14 +186,14 @@ export function QuickLogForm({ pillars, defaults }: QuickLogFormProps) {
           className="rounded-md border border-zinc-300 bg-white px-2 py-1 text-xs text-zinc-900 outline-none focus:border-zinc-500 focus-visible:ring-1 focus-visible:ring-zinc-400 focus-visible:ring-offset-1 focus-visible:ring-offset-white dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-50 dark:focus:border-zinc-400 dark:focus-visible:ring-zinc-500 dark:focus-visible:ring-offset-zinc-950 sm:max-w-[10rem]"
         />
         <span className="text-xs text-zinc-500 dark:text-zinc-400">
-          {formatHumanDay(day)}
+          {formatHumanDay(day, locale)}
         </span>
       </div>
 
       {/* Body — the only thing that is truly required */}
       <div className="flex flex-col gap-1">
         <label htmlFor="quick-body" className="sr-only">
-          Note
+          {t("quick.noteLabel")}
         </label>
         <textarea
           id="quick-body"
@@ -198,14 +201,14 @@ export function QuickLogForm({ pillars, defaults }: QuickLogFormProps) {
           rows={4}
           maxLength={20_000}
           required
-          placeholder="What happened."
+          placeholder={t("quick.placeholder")}
           className="w-full resize-y rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none placeholder:text-zinc-400 focus:border-zinc-500 focus-visible:ring-2 focus-visible:ring-zinc-400 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-50 dark:focus:border-zinc-400 dark:focus-visible:ring-zinc-500 dark:focus-visible:ring-offset-zinc-950"
         />
       </div>
 
       {/* Pillar — compact horizontal strip */}
       <fieldset className="flex flex-col gap-1.5">
-        <legend className="sr-only">Pillar</legend>
+        <legend className="sr-only">{t("quick.pillarLabel")}</legend>
         <div className="flex flex-wrap gap-1">
           <label>
             <input
@@ -215,7 +218,7 @@ export function QuickLogForm({ pillars, defaults }: QuickLogFormProps) {
               defaultChecked
               className="peer sr-only"
             />
-            <span className={choiceClass}>None</span>
+            <span className={choiceClass}>{t("form.none")}</span>
           </label>
           {pillars.map((p) => (
             <label key={p.key}>
@@ -246,20 +249,20 @@ export function QuickLogForm({ pillars, defaults }: QuickLogFormProps) {
           aria-busy={pending}
           className="rounded-md bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-50 transition-colors hover:bg-zinc-800 disabled:opacity-60 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200"
         >
-          {pending ? "Saving…" : "Save log"}
+          {pending ? t("quick.saving") : t("quick.save")}
         </button>
         <Link
           href="/app/logs/new"
           className="text-[10px] uppercase tracking-widest text-zinc-500 underline-offset-4 hover:underline dark:text-zinc-400 sm:text-xs"
         >
-          Full form
+          {t("quick.fullForm")}
         </Link>
         <span
           role="status"
           aria-live="polite"
           className="text-[10px] text-zinc-500 dark:text-zinc-400"
         >
-          {pending ? "Keep this page open." : ""}
+          {pending ? t("quick.keepOpen") : ""}
         </span>
       </div>
     </form>

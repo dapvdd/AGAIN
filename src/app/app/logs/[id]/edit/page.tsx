@@ -2,13 +2,19 @@ import { notFound } from "next/navigation";
 import { updateLog } from "@/app/actions/logs";
 import { LogForm } from "@/components/log-form";
 import { requireUser } from "@/lib/auth";
+import { getLocale } from "@/lib/get-locale";
+import { t } from "@/lib/i18n";
 import { getCategories, getLog, getPillars } from "@/lib/logs";
 
-export const metadata = { title: "Edit log" };
+export async function generateMetadata() {
+  const locale = await getLocale();
+  return { title: t(locale, "logs.edit.title") };
+}
 
 export default async function EditLogPage(props: PageProps<"/app/logs/[id]/edit">) {
   await requireUser();
 
+  const locale = await getLocale();
   const { id } = await props.params;
   const log = await getLog(id);
 
@@ -25,14 +31,13 @@ export default async function EditLogPage(props: PageProps<"/app/logs/[id]/edit"
     <main className="anim-page mx-auto flex w-full max-w-3xl flex-1 flex-col px-6 py-12 sm:px-8">
       <header className="pb-10">
         <p className="text-xs uppercase tracking-[0.25em] text-zinc-500 dark:text-zinc-400">
-          Edit entry
+          {t(locale, "logs.edit.overline")}
         </p>
         <h1 className="mt-4 text-4xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
-          Correct the record.
+          {t(locale, "logs.edit.heading")}
         </h1>
         <p className="mt-3 max-w-md text-sm leading-6 text-zinc-600 dark:text-zinc-400">
-          Change the day, the words, or the labels, then save. The entry keeps
-          its place in the archive.
+          {t(locale, "logs.edit.intro")}
         </p>
       </header>
 
@@ -48,9 +53,9 @@ export default async function EditLogPage(props: PageProps<"/app/logs/[id]/edit"
           title: log.title ?? "",
           body: log.body,
         }}
-        submitLabel="Save changes"
+        submitLabel={t(locale, "logs.edit.submit")}
         cancelHref={`/app/logs/${log.id}`}
-        cancelLabel="Back to log"
+        cancelLabel={t(locale, "logs.edit.cancel")}
       />
     </main>
   );

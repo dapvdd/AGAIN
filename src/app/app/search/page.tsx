@@ -1,6 +1,8 @@
 import type { CSSProperties } from "react";
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
+import { getLocale } from "@/lib/get-locale";
+import { t } from "@/lib/i18n";
 import { searchLogs } from "@/lib/logs";
 import { firstLine, formatLoggedOn } from "@/lib/format";
 import { pillarDotClass } from "@/lib/pillars";
@@ -19,11 +21,15 @@ import {
  * navigation, not a request, which keeps the query in the URL where the rest
  * of the app already keeps its state.
  */
-export const metadata = { title: "Search" };
+export async function generateMetadata() {
+  const locale = await getLocale();
+  return { title: t(locale, "search.title") };
+}
 
 export default async function SearchPage(props: PageProps<"/app/search">) {
   await requireUser();
 
+  const locale = await getLocale();
   const params = await props.searchParams;
   const query = normalizeSearchQuery(
     typeof params.q === "string" ? params.q : undefined,
@@ -35,15 +41,13 @@ export default async function SearchPage(props: PageProps<"/app/search">) {
     <main className="anim-page mx-auto flex w-full max-w-5xl flex-1 flex-col px-6 py-12 sm:px-8">
       <header className="pb-8">
         <p className="text-xs uppercase tracking-[0.25em] text-zinc-500 dark:text-zinc-400">
-          Search
+          {t(locale, "search.overline")}
         </p>
         <h1 className="mt-4 text-4xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
-          Find it again.
+          {t(locale, "search.heading")}
         </h1>
         <p className="mt-3 max-w-md text-sm leading-6 text-zinc-600 dark:text-zinc-400">
-          Every title and note you have written, searchable by its own words.
-          The query stays in the address bar, so a search can be shared or
-          bookmarked.
+          {t(locale, "search.intro")}
         </p>
       </header>
 
@@ -54,7 +58,7 @@ export default async function SearchPage(props: PageProps<"/app/search">) {
         className="flex flex-col gap-3 sm:flex-row sm:items-center"
       >
         <label htmlFor="q" className="sr-only">
-          Search the archive
+          {t(locale, "search.label")}
         </label>
         <input
           id="q"
@@ -63,14 +67,14 @@ export default async function SearchPage(props: PageProps<"/app/search">) {
           type="search"
           defaultValue={query ?? ""}
           maxLength={SEARCH_QUERY_MAX_LENGTH}
-          placeholder="A word, a phrase, a feeling"
+          placeholder={t(locale, "search.placeholder")}
           className="w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none placeholder:text-zinc-400 focus:border-zinc-500 focus-visible:ring-2 focus-visible:ring-zinc-400 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-50 dark:focus:border-zinc-400 dark:focus-visible:ring-zinc-500 dark:focus-visible:ring-offset-zinc-950"
         />
         <button
           type="submit"
           className="btn-lift shrink-0 rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-zinc-50 transition-colors hover:bg-zinc-800 focus-visible:ring-2 focus-visible:ring-zinc-400 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200 dark:focus-visible:ring-zinc-500 dark:focus-visible:ring-offset-zinc-950"
         >
-          Search
+          {t(locale, "search.button")}
         </button>
       </form>
 
@@ -78,31 +82,28 @@ export default async function SearchPage(props: PageProps<"/app/search">) {
         {results === null ? (
           <div className="rounded-xl border border-dashed border-zinc-300 bg-white/70 px-6 py-8 dark:border-zinc-700 dark:bg-zinc-950/60">
             <p className="text-sm leading-7 text-zinc-500 dark:text-zinc-400">
-              Search your own words.
+              {t(locale, "search.empty")}
               <br />
-              Titles and notes, from every day you have kept.
+              {t(locale, "search.emptyBody")}
             </p>
           </div>
         ) : results.logs.length === 0 ? (
           <div className="rounded-xl border border-dashed border-zinc-300 bg-white/70 px-6 py-8 dark:border-zinc-700 dark:bg-zinc-950/60">
             <p className="text-sm leading-7 text-zinc-500 dark:text-zinc-400">
-              Nothing matched{" "}
-              <span className="text-zinc-900 dark:text-zinc-50">{query}</span>.
+              {t(locale, "search.noResults", { query: query ?? "" })}
               <br />
-              Try fewer words.
+              {t(locale, "search.tryFewer")}
             </p>
           </div>
         ) : (
           <>
             <div className="flex flex-wrap items-baseline justify-between gap-4">
               <h2 className="text-xs uppercase tracking-[0.25em] text-zinc-500 dark:text-zinc-400">
-                {results.logs.length}{" "}
-                {results.logs.length === 1 ? "match" : "matches"}
+                {t(locale, results.logs.length === 1 ? "search.matches" : "search.matchesPlural", { count: results.logs.length })}
               </h2>
               {results.truncated ? (
                 <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                  Showing the most recent {results.logs.length}. Narrow the
-                  search to see the rest.
+                  {t(locale, "search.truncated", { count: results.logs.length })}
                 </p>
               ) : null}
             </div>
@@ -125,7 +126,7 @@ export default async function SearchPage(props: PageProps<"/app/search">) {
                       className="group flex flex-col gap-2 py-6 sm:flex-row sm:gap-6"
                     >
                       <p className="font-mono text-xs uppercase tracking-widest text-zinc-500 sm:w-40 sm:shrink-0 dark:text-zinc-400">
-                        {formatLoggedOn(log.logged_on)}
+                        {formatLoggedOn(log.logged_on, locale)}
                       </p>
                       <div className="min-w-0">
                         <p className="text-sm font-medium text-zinc-900 group-hover:underline dark:text-zinc-50">

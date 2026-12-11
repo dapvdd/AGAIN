@@ -1,3 +1,7 @@
+import { getLocale } from "@/lib/get-locale";
+import { t } from "@/lib/i18n";
+import { weekdayLabels } from "@/lib/calendar";
+
 /**
  * Loading state for the history calendar view (/app/history).
  *
@@ -8,13 +12,15 @@
  * - 5 weeks of placeholder day cells
  * - Day detail section placeholder
  */
-export default function HistoryLoading() {
+export default async function HistoryLoading() {
+  const locale = await getLocale();
+
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-6 py-12 sm:px-8">
       <header className="flex flex-wrap items-end justify-between gap-4 pb-8">
         <div>
           <p className="text-xs uppercase tracking-[0.25em] text-zinc-500 dark:text-zinc-400">
-            History
+            {t(locale, "history.overline")}
           </p>
           <div className="mt-4 h-8 w-44 rounded bg-zinc-200/80 dark:bg-zinc-800/80" />
         </div>
@@ -31,11 +37,11 @@ export default function HistoryLoading() {
 
       <div
         role="status"
-        aria-label="Loading history calendar"
+        aria-label={t(locale, "loading.history")}
         className="overflow-hidden rounded-md border border-zinc-200 bg-zinc-200 animate-pulse dark:border-zinc-800 dark:bg-zinc-800"
       >
         <div className="grid grid-cols-7 gap-px bg-zinc-200 text-center dark:bg-zinc-800">
-          {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((label) => (
+          {weekdayLabels(locale).map((label) => (
             <p
               key={label}
               className="bg-white py-2 text-[10px] uppercase tracking-widest text-zinc-400 dark:bg-zinc-950 dark:text-zinc-600"
@@ -55,7 +61,7 @@ export default function HistoryLoading() {
             </div>
           ))}
         </div>
-        <span className="sr-only">Loading history calendar…</span>
+        <span className="sr-only">{t(locale, "loading.history")}</span>
       </div>
 
       <section className="mt-10 border-t border-zinc-200 pt-8 dark:border-zinc-800">

@@ -1,8 +1,13 @@
 import { CategoryManager } from "@/components/category-manager";
 import { requireUser } from "@/lib/auth";
+import { getLocale } from "@/lib/get-locale";
+import { t } from "@/lib/i18n";
 import { getCategorySummaries } from "@/lib/logs";
 
-export const metadata = { title: "Categories" };
+export async function generateMetadata() {
+  const locale = await getLocale();
+  return { title: t(locale, "categories.title") };
+}
 
 /**
  * The user's own vocabulary for the archive.
@@ -19,20 +24,20 @@ export const metadata = { title: "Categories" };
  */
 export default async function CategoriesPage() {
   await requireUser();
+  const locale = await getLocale();
   const categories = await getCategorySummaries();
 
   return (
     <main className="anim-page mx-auto flex w-full max-w-5xl flex-1 flex-col px-6 py-12 sm:px-8">
       <header className="pb-8">
         <p className="text-xs uppercase tracking-[0.25em] text-zinc-500 dark:text-zinc-400">
-          Categories
+          {t(locale, "categories.overline")}
         </p>
         <h1 className="mt-4 text-4xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
-          Your own words for it.
+          {t(locale, "categories.heading")}
         </h1>
         <p className="mt-4 max-w-md text-sm leading-6 text-zinc-600 dark:text-zinc-400">
-          The labels you use to find things again. They belong to you alone, and
-          removing one never removes a log.
+          {t(locale, "categories.intro")}
         </p>
       </header>
 

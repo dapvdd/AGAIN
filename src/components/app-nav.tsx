@@ -2,14 +2,16 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useLanguage } from "@/components/language-provider";
+import type { DictKey } from "@/lib/i18n";
 
-const ITEMS = [
-  { href: "/app", label: "Logs" },
-  { href: "/app/history", label: "History" },
-  { href: "/app/search", label: "Search" },
-  { href: "/app/insights", label: "Insights" },
-  { href: "/app/dashboard", label: "Consistency" },
-  { href: "/app/categories", label: "Categories" },
+const ITEMS: { href: string; labelKey: DictKey }[] = [
+  { href: "/app", labelKey: "nav.logs" },
+  { href: "/app/history", labelKey: "nav.history" },
+  { href: "/app/search", labelKey: "nav.search" },
+  { href: "/app/insights", labelKey: "nav.insights" },
+  { href: "/app/dashboard", labelKey: "nav.consistency" },
+  { href: "/app/categories", labelKey: "nav.categories" },
 ] as const;
 
 const idleClass =
@@ -26,11 +28,12 @@ const activeClass =
  */
 export function AppNav() {
   const pathname = usePathname();
+  const { t } = useLanguage();
 
   return (
     // Wraps rather than overflowing: five sections plus a wordmark and a
     // sign-out will not fit a narrow phone on one line.
-    <nav aria-label="Sections" className="flex flex-wrap items-center gap-x-2.5 sm:gap-x-3">
+    <nav aria-label={t("nav.sections")} className="flex flex-wrap items-center gap-x-2.5 sm:gap-x-3">
       {ITEMS.map((item) => {
         // /app is the list, so it must not light up for /app/history.
         const active =
@@ -45,7 +48,7 @@ export function AppNav() {
             aria-current={active ? "page" : undefined}
             className={active ? activeClass : idleClass}
           >
-            {item.label}
+            {t(item.labelKey)}
           </Link>
         );
       })}

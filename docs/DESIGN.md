@@ -121,7 +121,8 @@ get their own lines.
 A writing helper on the new-log form only — never on quick-log (fast capture
 stays fast) and never on the edit form (correction stays correction). It is
 deliberately not the Master: no portrait, no Indonesian lines, no character.
-Plain UI copy in English, like the rest of the app.
+The panel chrome follows the UI language; the draft itself is written in
+English, the archive's log language.
 
 - **Opt-in per click.** Nothing is sent anywhere until the writer presses
   "Help me write". The notes travel to Google only for that one call.
@@ -148,6 +149,59 @@ Plain UI copy in English, like the rest of the app.
 - **Voice.** The prompt asks for 2–4 plain, honest sentences in English, in
   the writer's voice: no motivational-poster language, no clichés, no purple
   prose, no emojis. It keeps the facts from the notes and invents nothing.
+
+## Internationalization (EN/ID)
+
+The whole UI speaks English or Indonesian, switched with a small EN | ID
+segmented control in the app header and under the login form. Log content the
+user wrote is never translated; the switch moves only the interface around it.
+
+- **One dictionary.** All UI strings live in `src/lib/i18n.ts`, keyed by a
+  stable sectioned name (`nav.logs`, `form.save`, `copilot.useDraft`), with
+  an `en` and an `id` string for every key. The type enforces both locales
+  per key, and `tests/i18n.test.ts` fails if any key is missing a locale, is
+  an empty string, or has mismatched `{placeholders}` between locales.
+- **How to add a string.** Add one key with both locales to the dictionary,
+  then use it: `t(locale, "section.key")` in a server component (locale from
+  `getLocale()` in `src/lib/get-locale.ts`), or the `t` from `useLanguage()`
+  in a client component. Group new keys by section (`nav.*`, `logs.*`,
+  `copilot.*`, `auth.*`, `common.*`) — a future Expenses section adds
+  `expenses.*` keys without refactoring anything. Never hardcode a
+  user-visible English string in a page or component; if it shows on screen,
+  it belongs in the dictionary.
+- **Never translated.** Log content the user wrote; pillar names (GYM, BUILD,
+  STUDY, PRAY, REFLECT, LOVE, FAMILY stay as-is); the Master character's
+  lines (already Indonesian — only the card's label and portrait alt text
+  follow the UI language); the login hero headline "If today fails, start
+  AGAIN." (a brand line, kept English — only the form around it translates);
+  the Copilot draft itself (the model writes in the archive's log language).
+- **Persistence.** The toggle writes `again-locale` as a cookie (1 year,
+  `SameSite=Lax`, read by the server on every request) and mirrors it in
+  `localStorage` under the same key. First visit with no stored choice
+  follows the browser's `Accept-Language` header — Indonesian when its first
+  language starts with `id` (or the legacy `in`), English otherwise
+  (`detectLocale` in `src/lib/i18n.ts`). Changing the language calls
+  `router.refresh()`, so server components re-render in the new language
+  with no reload.
+- **No flash of English.** Because the server reads the cookie before the
+  first paint, a stored Indonesian choice renders Indonesian immediately —
+  there is no client-side swap and no flash. The `LanguageProvider`
+  (`src/components/language-provider.tsx`) is seeded with the server's
+  locale so the first paint and the hydrated state agree.
+- **Dates.** Day and month names follow the locale through `Intl.DateTimeFormat`
+  with `en-US` / `id-ID` (`src/lib/format.ts`, `src/lib/calendar.ts`):
+  "Fri, Dec 11, 2026" becomes "Jum, 11 Des 2026" — Indonesian puts the day
+  before the month, and the page's uppercase styling makes it "JUM, 11 DES
+  2026" on screen. The time zone never moves with the language: calendar
+  days format in UTC, timestamps in Asia/Jakarta (WIB) — "Sep 29, 2026,
+  21:04 WIB" becomes "29 Sep 2026, 21.04 WIB". Weekday labels are Sen, Sel,
+  Rab, Kam, Jum, Sab, Min; month names Januari–Desember. Pillar-card day
+  counts use the suffix "d" in English and "hr" in Indonesian.
+- **Register.** Indonesian copy is natural, idiomatic Indonesian, not
+  word-for-word translation: "Logs" → "Catatan", "History" → "Riwayat",
+  "Nothing logged yet." → "Belum ada catatan.", "Write it down." →
+  "Tuliskan.", "Save" → "Simpan", "Help me write" → "Bantu aku menulis",
+  "Use this draft" → "Pakai draf ini", "Keep showing up." → "Terus hadir."
 
 ## Motion
 
