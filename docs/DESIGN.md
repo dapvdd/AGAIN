@@ -150,6 +150,32 @@ English, the archive's log language.
   the writer's voice: no motivational-poster language, no clichés, no purple
   prose, no emojis. It keeps the facts from the notes and invents nothing.
 
+## Wallet ("Dompet")
+
+Where the money sits, and how it moves — a nav section after Categories
+(`/app/wallet`), because money details belong in a wallet, not in a log's
+notes. Wallets are the user's own places (cash, a bank account, e-wallets);
+transactions are single movements in or out, on a calendar day.
+
+- **Balances are derived, never stored.** A wallet's balance is its opening
+  balance plus every "in" minus every "out" (`src/lib/wallet.ts`), so the
+  total at the top of the page is always explained by the lines beneath it.
+  Nothing is rounded, projected, or guessed.
+- **Money formatting.** Whole rupiah, no decimals, "Rp" with dot thousand
+  separators in both UI languages ("Rp 2.146.154"), set in Spline Sans Mono
+  like every other number. Direction is signed, not just coloured:
+  "+Rp 380.000" in moss green for money in, "−Rp 15.000" in ink for money
+  out. Amount inputs group digits with dots as you type.
+- **The user's words stay theirs.** Wallet names, transaction categories,
+  and notes are never translated and never seeded. Suggested category chips
+  (Gig/Manggung, Food/Makan, …) store the label as picked, in the language
+  it was picked in.
+- **Never automatic.** No wallet or transaction is created except by the
+  user's own save. There is no sync, no import, no Copilot here — money is
+  counted by hand, honestly, or not at all.
+- **Deleting asks first.** The inline confirm names the consequence: a
+  deleted wallet takes its transactions with it.
+
 ## Internationalization (EN/ID)
 
 The whole UI speaks English or Indonesian, switched with a small EN | ID

@@ -41,6 +41,7 @@ const dictionary = {
   "nav.insights": { en: "Insights", id: "Wawasan" },
   "nav.consistency": { en: "Consistency", id: "Konsistensi" },
   "nav.categories": { en: "Categories", id: "Kategori" },
+  "nav.wallet": { en: "Wallet", id: "Dompet" },
   "nav.sections": { en: "Sections", id: "Bagian" },
   "nav.signOut": { en: "Sign out", id: "Keluar" },
   "nav.language": { en: "Language", id: "Bahasa" },
@@ -564,6 +565,184 @@ const dictionary = {
     id: "Kategori itu tidak bisa diubah namanya. Coba lagi.",
   },
 
+  // Wallet (amounts stay "Rp" + dot separators in both languages; wallet
+  // names and transaction categories/notes are the user's own words)
+  "wallet.title": { en: "Wallet", id: "Dompet" },
+  "wallet.overline": { en: "Money", id: "Uang" },
+  "wallet.heading": { en: "Wallet.", id: "Dompet." },
+  "wallet.intro": {
+    en: "Where the money sits, and how it moves. Counted honestly, like the rest of the archive.",
+    id: "Di mana uangmu berada, dan bagaimana ia bergerak. Dihitung jujur, seperti sisa arsip ini.",
+  },
+  "wallet.totalBalance": { en: "Total balance", id: "Total saldo" },
+  "wallet.thisMonth": { en: "This month", id: "Bulan ini" },
+  "wallet.monthSummary": {
+    en: "{inAmount} in · {outAmount} out",
+    id: "{inAmount} masuk · {outAmount} keluar",
+  },
+  "wallet.walletsHeading": { en: "Your wallets", id: "Dompetmu" },
+  "wallet.recentHeading": {
+    en: "Recent transactions",
+    id: "Transaksi terakhir",
+  },
+  "wallet.addTransaction": {
+    en: "+ Add transaction",
+    id: "+ Tambah transaksi",
+  },
+  "wallet.addWallet": { en: "+ Add wallet", id: "+ Tambah dompet" },
+  "wallet.empty": { en: "No wallets yet.", id: "Belum ada dompet." },
+  "wallet.emptyBody": {
+    en: "Add the first one — cash, a bank account, an e-wallet — and the money has a place to be counted.",
+    id: "Tambahkan yang pertama — tunai, rekening bank, atau e-wallet — dan uangmu punya tempat untuk dihitung.",
+  },
+  "wallet.emptyCta": {
+    en: "Add the first wallet",
+    id: "Tambah dompet pertama",
+  },
+  "wallet.noTransactions": {
+    en: "No transactions yet.",
+    id: "Belum ada transaksi.",
+  },
+  "wallet.noTransactionsBody": {
+    en: "Money in, money out, one honest line at a time.",
+    id: "Uang masuk, uang keluar, satu baris jujur setiap kali.",
+  },
+  "wallet.kind.cash": { en: "Cash", id: "Tunai" },
+  "wallet.kind.bank": { en: "Bank", id: "Bank" },
+  "wallet.kind.ewallet": { en: "E-wallet", id: "E-wallet" },
+  "wallet.kind.other": { en: "Other", id: "Lainnya" },
+  "wallet.balanceOf": { en: "Balance of {name}", id: "Saldo {name}" },
+  "wallet.delete": { en: "Delete", id: "Hapus" },
+  "wallet.deleteWalletConfirm": {
+    en: "Delete this wallet? Its transactions go with it.",
+    id: "Hapus dompet ini? Transaksinya ikut terhapus.",
+  },
+  "wallet.deleteTransactionConfirm": {
+    en: "Delete this transaction?",
+    id: "Hapus transaksi ini?",
+  },
+  "wallet.deleteYes": { en: "Yes, delete", id: "Ya, hapus" },
+  "wallet.deleting": { en: "Deleting…", id: "Menghapus…" },
+  "wallet.keepIt": { en: "Keep it", id: "Pertahankan" },
+  "wallet.back": { en: "Back to wallet", id: "Kembali ke dompet" },
+
+  // New transaction
+  "wallet.new.title": { en: "New transaction", id: "Transaksi baru" },
+  "wallet.new.overline": { en: "Money in or out", id: "Uang masuk atau keluar" },
+  "wallet.new.heading": { en: "Count it.", id: "Hitung." },
+  "wallet.new.intro": {
+    en: "One movement, one wallet, one day. The balance follows from the lines, never the other way around.",
+    id: "Satu pergerakan, satu dompet, satu hari. Saldo mengikuti baris-barisnya, bukan sebaliknya.",
+  },
+  "wallet.new.submit": { en: "Save transaction", id: "Simpan transaksi" },
+  "wallet.new.noWallets": {
+    en: "Add a wallet first — a transaction needs somewhere to land.",
+    id: "Tambahkan dompet dulu — transaksi butuh tempat mendarat.",
+  },
+
+  // New wallet
+  "wallet.walletsNew.title": { en: "Add wallet", id: "Tambah dompet" },
+  "wallet.walletsNew.overline": { en: "New wallet", id: "Dompet baru" },
+  "wallet.walletsNew.heading": {
+    en: "A place for money.",
+    id: "Tempat untuk uang.",
+  },
+  "wallet.walletsNew.intro": {
+    en: "Name it the way you say it. The opening balance is what is in it now; every movement after that is a transaction.",
+    id: "Beri nama seperti kamu menyebutnya. Saldo awal adalah isinya sekarang; setiap pergerakan setelah itu adalah transaksi.",
+  },
+  "wallet.walletsNew.submit": { en: "Save wallet", id: "Simpan dompet" },
+
+  // Wallet forms
+  "wallet.form.type": { en: "Type", id: "Jenis" },
+  "wallet.form.typeIn": { en: "In", id: "Masuk" },
+  "wallet.form.typeOut": { en: "Out", id: "Keluar" },
+  "wallet.form.amount": { en: "Amount", id: "Jumlah" },
+  "wallet.form.amountHint": {
+    en: "Rupiah, no decimals.",
+    id: "Rupiah, tanpa desimal.",
+  },
+  "wallet.form.amountPlaceholder": { en: "380.000", id: "380.000" },
+  "wallet.form.wallet": { en: "Wallet", id: "Dompet" },
+  "wallet.form.category": { en: "Category", id: "Kategori" },
+  "wallet.form.categoryPlaceholder": {
+    en: "Optional — or pick one below",
+    id: "Opsional — atau pilih di bawah",
+  },
+  "wallet.form.note": { en: "Note", id: "Catatan" },
+  "wallet.form.notePlaceholder": {
+    en: "What was it for",
+    id: "Untuk apa",
+  },
+  "wallet.form.name": { en: "Name", id: "Nama" },
+  "wallet.form.namePlaceholder": {
+    en: "Cash, Mandiri, GoPay…",
+    id: "Tunai, Mandiri, GoPay…",
+  },
+  "wallet.form.kind": { en: "Kind", id: "Jenis" },
+  "wallet.form.openingBalance": {
+    en: "Opening balance",
+    id: "Saldo awal",
+  },
+  "wallet.form.openingHint": {
+    en: "What is in it now. Zero is fine.",
+    id: "Isinya sekarang. Nol juga boleh.",
+  },
+
+  // Suggested transaction categories (stored as picked, in the UI language)
+  "wallet.suggest.gig": { en: "Gig", id: "Manggung" },
+  "wallet.suggest.salary": { en: "Salary", id: "Gaji" },
+  "wallet.suggest.transfer": { en: "Transfer", id: "Transfer" },
+  "wallet.suggest.food": { en: "Food", id: "Makan" },
+  "wallet.suggest.transport": { en: "Transport", id: "Transport" },
+  "wallet.suggest.coffee": { en: "Coffee", id: "Kopi" },
+  "wallet.suggest.shopping": { en: "Shopping", id: "Belanja" },
+  "wallet.suggest.bills": { en: "Bills", id: "Tagihan" },
+  "wallet.suggest.other": { en: "Other", id: "Lainnya" },
+
+  // Wallet errors
+  "wallet.error.amount": {
+    en: "Enter an amount above zero.",
+    id: "Masukkan jumlah di atas nol.",
+  },
+  "wallet.error.openingBalance": {
+    en: "Enter the opening balance in whole rupiah, or leave it empty for zero.",
+    id: "Masukkan saldo awal dalam rupiah utuh, atau kosongkan untuk nol.",
+  },
+  "wallet.error.nameNeeded": {
+    en: "A wallet needs a name.",
+    id: "Dompet perlu nama.",
+  },
+  "wallet.error.nameLong": {
+    en: "Keep a wallet name under {max} characters.",
+    id: "Nama dompet maksimal {max} karakter.",
+  },
+  "wallet.error.kind": {
+    en: "Pick a kind of wallet.",
+    id: "Pilih jenis dompet.",
+  },
+  "wallet.error.type": {
+    en: "Money in or money out — pick one.",
+    id: "Uang masuk atau uang keluar — pilih satu.",
+  },
+  "wallet.error.walletPick": { en: "Pick a wallet.", id: "Pilih dompet." },
+  "wallet.error.walletNotFound": {
+    en: "That wallet could not be found.",
+    id: "Dompet itu tidak ditemukan.",
+  },
+  "wallet.error.categoryLong": {
+    en: "Keep a category under {max} characters.",
+    id: "Kategori maksimal {max} karakter.",
+  },
+  "wallet.error.noteLong": {
+    en: "Keep the note under {max} characters.",
+    id: "Catatan maksimal {max} karakter.",
+  },
+  "wallet.error.save": {
+    en: "Could not be saved. Try again.",
+    id: "Tidak bisa disimpan. Coba lagi.",
+  },
+
   // Loading skeletons (transient, but the words on them are still words)
   "loading.logs": { en: "Loading logs…", id: "Memuat catatan…" },
   "loading.log": { en: "Loading log…", id: "Memuat catatan…" },
@@ -572,6 +751,7 @@ const dictionary = {
   "loading.search": { en: "Loading search…", id: "Memuat pencarian…" },
   "loading.categories": { en: "Loading categories…", id: "Memuat kategori…" },
   "loading.insights": { en: "Loading insights…", id: "Memuat wawasan…" },
+  "loading.wallet": { en: "Loading wallet…", id: "Memuat dompet…" },
 
   // Master card (the lines themselves stay Indonesian; only the chrome moves)
   "master.label": { en: "A word from the Master", id: "Sepatah kata dari Master" },

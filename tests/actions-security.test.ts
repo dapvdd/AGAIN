@@ -23,8 +23,18 @@ import {
   renameCategory,
 } from "@/app/actions/categories";
 import { createLog, deleteLog, updateLog } from "@/app/actions/logs";
+import {
+  createTransaction,
+  createWallet,
+  deleteTransaction,
+  deleteWallet,
+} from "@/app/actions/wallet";
 import { INITIAL_CATEGORY_RESULT } from "@/lib/category-input";
 import { EMPTY_LOG_FORM_STATE } from "@/lib/log-input";
+import {
+  EMPTY_TRANSACTION_FORM_STATE,
+  EMPTY_WALLET_FORM_STATE,
+} from "@/lib/wallet-input";
 import {
   createFakeSupabase,
   responderFor,
@@ -134,6 +144,32 @@ const AUTH_CASES: AuthCase[] = [
       ),
   ],
   ["deleteCategory", () => deleteCategory(form({ category_id: CATEGORY_A }))],
+  [
+    "createWallet",
+    () =>
+      createWallet(
+        EMPTY_WALLET_FORM_STATE,
+        form({ name: "Tunai", kind: "cash", opening_balance: "0" }),
+      ),
+  ],
+  ["deleteWallet", () => deleteWallet(form({ wallet_id: CATEGORY_A }))],
+  [
+    "createTransaction",
+    () =>
+      createTransaction(
+        EMPTY_TRANSACTION_FORM_STATE,
+        form({
+          wallet_id: CATEGORY_A,
+          type: "in",
+          amount: "380.000",
+          occurred_on: "2026-12-14",
+        }),
+      ),
+  ],
+  [
+    "deleteTransaction",
+    () => deleteTransaction(form({ transaction_id: CATEGORY_A })),
+  ],
 ];
 
 describe("authentication", () => {
@@ -586,5 +622,118 @@ describe("category actions", () => {
       name: "Renamed",
     });
     expect(vi.mocked(revalidatePath)).not.toHaveBeenCalled();
+  });
+});
+
+describe("wallet actions", () => {
+  it("never lets the form supply a user_id when creating a wallet", async () => {
+    const fake = useFake({
+      "select:wallets": { data: [] },
+      "insert:wallets": { data: null, error: null },
+    });
+
+    await expect(
+      createWallet(
+        EMPTY_WALLET_FORM_STATE,
+        form({
+          name: "Tunai",
+          kind: "cash",
+          opening_balance: "424.000",
+          user_id: ATTACKER_ID,
+        }),
+      ),
+    ).rejects.toThrow("NEXT_REDIRECT:/app/wallet");
+
+    const [insert] = fake.callsTo("wallets", "insert");
+    expect(insert.payload).toEqual({
+      name: "Tunai",
+      kind: "cash",
+      opening_balance: 424_000,
+      sort_order: 0,
+    });
+    expect(insert.payload).not.toHaveProperty("user_id");
+  });
+
+  it("never lets the form supply a user_id when recording a transaction", async () => {
+    const fake = useFake({
+      "select:wallets": { data: [{ id: CATEGORY_A }] },
+      "insert:wallet_transactions": { data: null, error: null },
+    });
+
+    await expect(
+      createTransaction(
+        EMPTY_TRANSACTION_FORM_STATE,
+        form({
+          wallet_id: CATEGORY_A,
+          type: "in",
+          amount: "Rp 380.000",
+          category: "Manggung",
+          note: "",
+          occurred_on: "2026-12-14",
+          user_id: ATTACKER_ID,
+        }),
+      ),
+    ).rejects.toThrow("NEXT_REDIRECT:/app/wallet");
+
+    const [insert] = fake.callsTo("wallet_transactions", "insert");
+    expect(insert.payload).toEqual({
+      wallet_id: CATEGORY_A,
+      type: "in",
+      amount: 380_000,
+      category: "Manggung",
+      note: null,
+      occurred_on: "2026-12-14",
+    });
+    expect(insert.payload).not.toHaveProperty("user_id");
+  });
+
+  it("refuses a transaction into a wallet the database hands back as absent", async () => {
+    const fake = useFake({
+      // Stand-in for RLS: the wallet is not visible to the caller.
+      "select:wallets": { data: [] },
+    });
+
+    const state = await createTransaction(
+      EMPTY_TRANSACTION_FORM_STATE,
+      form({
+        wallet_id: FOREIGN_CATEGORY,
+        type: "in",
+        amount: "380.000",
+        occurred_on: "2026-12-14",
+      }),
+    );
+
+    expect(state.errors.walletId).toBe("That wallet could not be found.");
+    expect(fake.callsTo("wallet_transactions", "insert")).toEqual([]);
+  });
+
+  it("refuses a malformed wallet id before any statement", async () => {
+    const fake = useFake({});
+
+    const state = await createTransaction(
+      EMPTY_TRANSACTION_FORM_STATE,
+      form({
+        wallet_id: "not-a-uuid",
+        type: "in",
+        amount: "380.000",
+        occurred_on: "2026-12-14",
+      }),
+    );
+
+    expect(state.errors.walletId).toBeDefined();
+    expect(fake.calls).toEqual([]);
+  });
+
+  it("issues no statement for delete ids that are not uuids", async () => {
+    const fake = useFake({});
+
+    await expect(
+      deleteWallet(form({ wallet_id: "not-a-uuid" })),
+    ).rejects.toThrow("NEXT_REDIRECT:/app/wallet");
+    await expect(
+      deleteTransaction(form({ transaction_id: "not-a-uuid" })),
+    ).rejects.toThrow("NEXT_REDIRECT:/app/wallet");
+
+    expect(fake.calls).toEqual([]);
   });
 });

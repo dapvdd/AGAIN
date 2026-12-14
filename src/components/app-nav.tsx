@@ -12,6 +12,7 @@ const ITEMS: { href: string; labelKey: DictKey }[] = [
   { href: "/app/insights", labelKey: "nav.insights" },
   { href: "/app/dashboard", labelKey: "nav.consistency" },
   { href: "/app/categories", labelKey: "nav.categories" },
+  { href: "/app/wallet", labelKey: "nav.wallet" },
 ] as const;
 
 const idleClass =

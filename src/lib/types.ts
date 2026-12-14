@@ -51,3 +51,38 @@ export interface Log {
 export interface LogWithCategories extends Log {
   categories: Category[];
 }
+
+/** What kind of place a wallet is. Labels are localized; keys are not. */
+export type WalletKind = "cash" | "bank" | "ewallet" | "other";
+
+/**
+ * One place money sits. `opening_balance` is whole rupiah — what was in the
+ * wallet when it was added; the current balance is derived from it plus the
+ * wallet's transactions, never stored.
+ */
+export interface Wallet {
+  id: string;
+  user_id: string;
+  name: string;
+  kind: WalletKind;
+  opening_balance: number;
+  sort_order: number;
+  created_at: string;
+}
+
+/** Direction of a movement. `amount` is always positive; this carries sign. */
+export type TransactionType = "in" | "out";
+
+/** One movement of money into or out of one wallet, on one calendar day. */
+export interface WalletTransaction {
+  id: string;
+  user_id: string;
+  wallet_id: string;
+  type: TransactionType;
+  /** Whole rupiah, always > 0. */
+  amount: number;
+  category: string | null;
+  note: string | null;
+  occurred_on: string;
+  created_at: string;
+}
